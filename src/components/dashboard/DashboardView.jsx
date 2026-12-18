@@ -30,10 +30,13 @@ export default function DashboardView({
   onLimitChange,
   onRefresh,
   onExport,
+  onExportAll,
   tabTitles = {},
   onRenameTab,
   onDeleteTable,
   isExporting = false,
+  isExportingAll = false,
+  exportAllProgress = '',
   onLoadMore,
   hasMore = false,
   isLoadingMore = false,
@@ -50,10 +53,13 @@ export default function DashboardView({
         onCloseTab={onCloseTab}
         onRefresh={onRefresh}
         onExport={onExport}
+        onExportAll={onExportAll}
         tabTitles={tabTitles}
         onRenameTab={onRenameTab}
         onDeleteTable={onDeleteTable}
         isExporting={isExporting}
+        isExportingAll={isExportingAll}
+        exportAllProgress={exportAllProgress}
       />
 
       {openTabs.length === 0 ? (

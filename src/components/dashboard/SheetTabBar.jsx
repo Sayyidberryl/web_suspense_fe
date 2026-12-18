@@ -14,10 +14,13 @@ export default function SheetTabBar({
   onCloseTab,
   onRefresh,
   onExport,
+  onExportAll,
   tabTitles = {},
   onRenameTab,
   onDeleteTable,
   isExporting = false,
+  isExportingAll = false,
+  exportAllProgress = '',
 }) {
   const [isAddMenuOpen, setIsAddMenuOpen] = useState(false);
   const [editingTabId, setEditingTabId] = useState(null);
@@ -175,13 +178,29 @@ export default function SheetTabBar({
         <button
           className="download-btn"
           onClick={onExport}
-          title="Unduh Data ke Excel (.xlsx)"
+          title="Unduh data yang sedang tampil ke Excel (.xlsx)"
           id="btn-download-data"
-          disabled={isExporting}
+          disabled={isExporting || isExportingAll}
         >
           <span>{isExporting ? 'Mengunduh...' : 'Unduh Data (.xlsx)'}</span>
           <Download size={15} />
         </button>
+        {onExportAll && (
+          <button
+            className="download-all-btn"
+            onClick={onExportAll}
+            title="Unduh seluruh data sesuai filter ke Excel (.xlsx)"
+            id="btn-download-all-data"
+            disabled={isExporting || isExportingAll}
+          >
+            <span>
+              {isExportingAll
+                ? (exportAllProgress ? `Mengunduh (${exportAllProgress})...` : 'Mengunduh...')
+                : 'Unduh Semua (.xlsx)'}
+            </span>
+            <Download size={15} />
+          </button>
+        )}
       </div>
     </div>
   );

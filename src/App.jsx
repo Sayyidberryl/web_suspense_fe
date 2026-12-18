@@ -54,6 +54,8 @@ export default function App() {
   });
 
   const [isExporting, setIsExporting] = useState(false);
+  const [isExportingAll, setIsExportingAll] = useState(false);
+  const [exportAllProgress, setExportAllProgress] = useState('');
 
   // Dynamic Pagination — default 50 rows per page
   const [pagination, setPagination] = useState({
@@ -400,6 +402,28 @@ export default function App() {
     }
   };
 
+  const handleExportAllData = async () => {
+    const currentTitle =
+      tabTitles[selectedTableTab] ||
+      availableTables.find((t) => t.id === selectedTableTab)?.label ||
+      'MH - Data Akseptasi';
+    setIsExportingAll(true);
+    setExportAllProgress('Menyiapkan...');
+    try {
+      await facLensService.exportAllToExcel({
+        tableId: selectedTableTab,
+        title: currentTitle,
+        filters,
+        onProgress: ({ loaded, total }) => {
+          setExportAllProgress(`${loaded.toLocaleString('id-ID')}/${total.toLocaleString('id-ID')}`);
+        }
+      });
+    } finally {
+      setIsExportingAll(false);
+      setExportAllProgress('');
+    }
+  };
+
   // Upload -> Mapping Navigation
   const handleProceedToMapping = (fileData) => {
     setCurrentUploadFile(fileData);
@@ -666,10 +690,13 @@ export default function App() {
                 loadAvailableTables();
               }}
               onExport={handleExportData}
+              onExportAll={handleExportAllData}
               tabTitles={tabTitles}
               onRenameTab={handleRenameTab}
               onDeleteTable={handleDeleteTable}
               isExporting={isExporting}
+              isExportingAll={isExportingAll}
+              exportAllProgress={exportAllProgress}
               onLoadMore={loadMore}
               hasMore={hasMore}
               isLoadingMore={isLoadingMore}

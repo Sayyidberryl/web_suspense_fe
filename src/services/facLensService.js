@@ -203,6 +203,55 @@ function buildFilterParams(tableId, filters = {}) {
   return parts.join('&');
 }
 
+const MAX_BROWSER_XLSX_ROWS = 25000;
+const FULL_AKSEPTASI_EXPORT_URL = `${SUPABASE_URL}/storage/v1/object/public/exports/MH_Data_Akseptasi_FULL.xlsx`;
+
+/** Shared helper to format rows into an .xlsx workbook and trigger browser download */
+function buildAndDownloadExcel(rowsToExport, tableId, title, fallbackLabel = 'Data') {
+  const isAcceptance = isAcceptanceTable(tableId);
+  const keys = Object.keys(rowsToExport[0]).filter(
+    (k) => k !== 'id' && !(isAcceptance && k === 'status')
+  );
+
+  const formattedData = rowsToExport.map((row) => {
+    const rowObj = {};
+    keys.forEach((k) => {
+      const colHeader =
+        COL_LABEL_MAP[k] ||
+        k.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+      rowObj[colHeader] =
+        row[k] !== null && row[k] !== undefined ? row[k] : '';
+    });
+    return rowObj;
+  });
+
+  const worksheet = XLSX.utils.json_to_sheet(formattedData);
+
+  const colWidths = keys.map((k) => {
+    const headerLabel =
+      COL_LABEL_MAP[k] ||
+      k.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+    const maxDataLen = Math.max(
+      headerLabel.length,
+      ...rowsToExport
+        .slice(0, 50)
+        .map((r) => (r[k] !== null && r[k] !== undefined ? String(r[k]).length : 0))
+    );
+    return { wch: Math.min(Math.max(maxDataLen + 4, 12), 45) };
+  });
+  worksheet['!cols'] = colWidths;
+
+  const workbook = XLSX.utils.book_new();
+  const cleanSheetName = (title || fallbackLabel || 'Data')
+    .replace(/[\\/?*[\]:]/g, '_')
+    .slice(0, 31);
+  XLSX.utils.book_append_sheet(workbook, worksheet, cleanSheetName);
+
+  const dateStr = new Date().toISOString().slice(0, 10);
+  const filename = `${cleanSheetName}_${dateStr}.xlsx`;
+  XLSX.writeFile(workbook, filename);
+}
+
 export const facLensService = {
   /**
    * Get list of available DWH tables with live row counts
@@ -465,58 +514,131 @@ export const facLensService = {
         return false;
       }
 
-      const isAcceptance = isAcceptanceTable(tableId);
-      const keys = Object.keys(rowsToExport[0]).filter(
-        (k) => k !== 'id' && !(isAcceptance && k === 'status')
-      );
-
-      // Clean formatted data with proper business header labels
-      const formattedData = rowsToExport.map((row) => {
-        const rowObj = {};
-        keys.forEach((k) => {
-          const colHeader =
-            COL_LABEL_MAP[k] ||
-            k.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-          rowObj[colHeader] =
-            row[k] !== null && row[k] !== undefined ? row[k] : '';
-        });
-        return rowObj;
-      });
-
-      // Build worksheet
-      const worksheet = XLSX.utils.json_to_sheet(formattedData);
-
-      // Column widths auto-sizing
-      const colWidths = keys.map((k) => {
-        const headerLabel =
-          COL_LABEL_MAP[k] ||
-          k.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-        const maxDataLen = Math.max(
-          headerLabel.length,
-          ...rowsToExport
-            .slice(0, 50)
-            .map((r) => (r[k] !== null && r[k] !== undefined ? String(r[k]).length : 0))
-        );
-        return { wch: Math.min(Math.max(maxDataLen + 4, 12), 45) };
-      });
-      worksheet['!cols'] = colWidths;
-
-      // Build workbook
-      const workbook = XLSX.utils.book_new();
-      // Excel sheet name max 31 characters, no invalid chars : \ / ? * [ ]
-      const cleanSheetName = (title || cfg.label || 'Data')
-        .replace(/[\\/?*[\]:]/g, '_')
-        .slice(0, 31);
-      XLSX.utils.book_append_sheet(workbook, worksheet, cleanSheetName);
-
-      // Save as .xlsx file
-      const dateStr = new Date().toISOString().slice(0, 10);
-      const filename = `${cleanSheetName}_${dateStr}.xlsx`;
-      XLSX.writeFile(workbook, filename);
+      buildAndDownloadExcel(rowsToExport, tableId, title, cfg.label);
       return true;
     } catch (err) {
       console.error('Export to Excel failed:', err);
       alert('Gagal mengunduh berkas Excel: ' + (err.message || 'Kesalahan jaringan'));
+      return false;
+    }
+  },
+
+  /**
+   * Hybrid full-data Excel export:
+   * - Unfiltered acceptance (216k+ rows): downloads pre-generated .xlsx from Supabase Storage.
+   * - Claim table or filtered queries (<= 25,000 rows): paginated batch fetch from Supabase -> .xlsx.
+   */
+  async exportAllToExcel({
+    tableId = 'acceptance',
+    title = 'MH - Data Akseptasi',
+    filters = {},
+    onProgress = null,
+  } = {}) {
+    let cfg = TABLE_CONFIG.find((t) => t.id === tableId);
+    if (!cfg) {
+      cfg = { id: tableId, tableName: tableId, label: title };
+    }
+
+    const hasActiveFilters = Object.entries(filters || {}).some(([k, v]) => {
+      if (k === 'selectedFile') return false;
+      if (k === 'status' && (v === 'Semua' || v === 'Status: Semua')) return false;
+      return Boolean(v && typeof v === 'string' && v.trim());
+    });
+
+    try {
+      // Unfiltered Acceptance (216k+ rows): direct CDN download from Supabase Storage
+      if (!hasActiveFilters && isAcceptanceTable(tableId)) {
+        const dateStr = new Date().toISOString().slice(0, 10);
+        const filename = `MH - Data Akseptasi_${dateStr}.xlsx`;
+        const link = document.createElement('a');
+        link.href = `${FULL_AKSEPTASI_EXPORT_URL}?download=${encodeURIComponent(filename)}`;
+        link.setAttribute('download', filename);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        return true;
+      }
+
+      const filterQuery = buildFilterParams(tableId, filters);
+      const batchSize = 1000;
+      const exactHeaders = { ...SUPABASE_HEADERS, Prefer: 'count=exact' };
+
+      const fetchPage = async (offset, includeOrder = true, headers = SUPABASE_HEADERS) => {
+        const parts = [
+          'select=*',
+          includeOrder ? 'order=id.asc' : null,
+          `limit=${batchSize}`,
+          `offset=${offset}`,
+          filterQuery,
+        ].filter(Boolean);
+        return fetch(`${SUPABASE_URL}/rest/v1/${cfg.tableName}?${parts.join('&')}`, { headers });
+      };
+
+      let useOrder = true;
+      let firstRes = await fetchPage(0, true, exactHeaders);
+      if (firstRes.status === 400) {
+        useOrder = false;
+        firstRes = await fetchPage(0, false, exactHeaders);
+      }
+      if (!firstRes.ok) {
+        throw new Error(`Supabase error ${firstRes.status}: ${await firstRes.text()}`);
+      }
+
+      const contentRange = firstRes.headers.get('content-range') || '';
+      const firstRows = await firstRes.json();
+      let totalCount = contentRange.includes('/')
+        ? parseInt(contentRange.split('/')[1], 10)
+        : firstRows.length;
+      if (isNaN(totalCount)) {
+        totalCount = firstRows.length;
+      }
+
+      if (!firstRows.length || totalCount === 0) {
+        alert('Tidak ada data yang cocok dengan filter untuk diunduh.');
+        return false;
+      }
+
+      if (totalCount > MAX_BROWSER_XLSX_ROWS) {
+        alert(
+          `Hasil filter berjumlah ${totalCount.toLocaleString('id-ID')} baris (melebihi batas aman ${MAX_BROWSER_XLSX_ROWS.toLocaleString('id-ID')} baris untuk ekspor Excel di browser). Silakan persempit filter, atau kosongkan filter untuk mengunduh file Excel lengkap.`
+        );
+        return false;
+      }
+
+      const allRows = [...firstRows];
+      onProgress?.({ loaded: allRows.length, total: totalCount });
+
+      const remainingOffsets = [];
+      for (let off = batchSize; off < totalCount; off += batchSize) {
+        remainingOffsets.push(off);
+      }
+
+      // Fetch remaining pages in small concurrent waves of 3
+      const concurrency = 3;
+      for (let i = 0; i < remainingOffsets.length; i += concurrency) {
+        const wave = remainingOffsets.slice(i, i + concurrency);
+        const waveResults = await Promise.all(
+          wave.map(async (off) => {
+            const res = await fetchPage(off, useOrder, SUPABASE_HEADERS);
+            if (!res.ok) {
+              throw new Error(`Supabase batch error ${res.status}`);
+            }
+            return res.json();
+          })
+        );
+        waveResults.forEach((rows) => {
+          if (Array.isArray(rows) && rows.length > 0) {
+            allRows.push(...rows);
+          }
+        });
+        onProgress?.({ loaded: Math.min(allRows.length, totalCount), total: totalCount });
+      }
+
+      buildAndDownloadExcel(allRows, tableId, title, cfg.label);
+      return true;
+    } catch (err) {
+      console.error('Export all to Excel failed:', err);
+      alert('Gagal mengunduh semua data Excel: ' + (err.message || 'Kesalahan jaringan'));
       return false;
     }
   },
