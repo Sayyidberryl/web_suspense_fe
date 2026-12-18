@@ -2,16 +2,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import { SlidersHorizontal, Check, RotateCcw, X } from 'lucide-react';
 
 // Definitions of all available filterable columns for each table tab
-// Requirements: PLA & SLA: fac code, cedant name, insured loss name, vessel loss name, vessel loss code
+// Claim: fac code, cedant name, insured name, vessel loss name, vessel loss code
 // Acceptance: fac code, cedant name, insured name, vessel name, vessel code
 export const TABLE_COLUMN_DEFINITIONS = {
-  loss_pla: [
-    { key: 'facCode', label: 'FAC Code', placeholder: 'Cari fac_code...' },
-    { key: 'companyName', label: 'Cedant Name', placeholder: 'Nama cedant (Direct)...' },
-    { key: 'insuredLossName', label: 'Insured Loss Name', placeholder: 'Nama tertanggung loss...' },
-    { key: 'vesselLossName', label: 'Vessel Loss Name', placeholder: 'Nama kapal loss...' },
-    { key: 'vesselLossCode', label: 'Vessel Loss Code', placeholder: 'Kode kapal loss...' }
-  ],
   acceptance: [
     { key: 'facCode', label: 'FAC Code', placeholder: 'Cari fac_code...' },
     { key: 'companyName', label: 'Cedant Name', placeholder: 'Nama cedant (Direct)...' },
@@ -19,27 +12,18 @@ export const TABLE_COLUMN_DEFINITIONS = {
     { key: 'vesselName', label: 'Vessel Name', placeholder: 'Nama kapal...' },
     { key: 'vesselCode', label: 'Vessel Code', placeholder: 'Kode kapal...' }
   ],
-  acceptance_merge_okt: [
+  claim: [
     { key: 'facCode', label: 'FAC Code', placeholder: 'Cari fac_code...' },
     { key: 'companyName', label: 'Cedant Name', placeholder: 'Nama cedant (Direct)...' },
     { key: 'insuredName', label: 'Insured Name', placeholder: 'Nama tertanggung...' },
-    { key: 'vesselName', label: 'Vessel Name', placeholder: 'Nama kapal...' },
-    { key: 'vesselCode', label: 'Vessel Code', placeholder: 'Kode kapal...' }
-  ],
-  loss_sla: [
-    { key: 'facCode', label: 'FAC Code', placeholder: 'Cari fac_code...' },
-    { key: 'companyName', label: 'Cedant Name', placeholder: 'Nama cedant (Direct)...' },
-    { key: 'insuredLossName', label: 'Insured Loss Name', placeholder: 'Nama tertanggung loss...' },
     { key: 'vesselLossName', label: 'Vessel Loss Name', placeholder: 'Nama kapal loss...' },
     { key: 'vesselLossCode', label: 'Vessel Loss Code', placeholder: 'Kode kapal loss...' }
   ]
 };
 
 const DEFAULT_COLUMNS = {
-  loss_pla: ['facCode', 'companyName', 'insuredLossName', 'vesselLossName', 'vesselLossCode'],
   acceptance: ['facCode', 'companyName', 'insuredName', 'vesselName', 'vesselCode'],
-  acceptance_merge_okt: ['facCode', 'companyName', 'insuredName', 'vesselName', 'vesselCode'],
-  loss_sla: ['facCode', 'companyName', 'insuredLossName', 'vesselLossName', 'vesselLossCode']
+  claim: ['facCode', 'companyName', 'insuredName', 'vesselLossName', 'vesselLossCode']
 };
 
 export default function FacLensBanner({
@@ -189,10 +173,8 @@ export default function FacLensBanner({
   const activeTabLabel =
     activeTab === 'acceptance'
       ? 'MH - Data Akseptasi'
-      : activeTab === 'loss_sla'
-      ? 'MH - Data Loss SLA'
-      : activeTab === 'loss_pla'
-      ? 'MH - Data Loss PLA'
+      : activeTab === 'claim'
+      ? 'MH - Data Klaim'
       : 'MH - Data Hasil Parsing';
 
   return (

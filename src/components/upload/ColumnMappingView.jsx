@@ -372,7 +372,7 @@ export default function ColumnMappingView({
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '0.82rem', color: '#1e3a8a' }}>
           <Info size={18} color="#2563eb" style={{ flexShrink: 0 }} />
           <span>
-            <strong>Fleksibilitas Skema DWH:</strong> Template pemetaan Marine Hull (Akseptasi/PLA/SLA) bersifat modular dan adaptif. Anda dapat menyesuaikan konfigurasi, menambah/menghapus baris pemetaan, atau mengimpor definisi skema kustom dari berkas Excel eksternal.
+            <strong>Fleksibilitas Skema DWH:</strong> Template pemetaan Marine Hull (Akseptasi/Klaim) bersifat modular dan adaptif. Anda dapat menyesuaikan konfigurasi, menambah/menghapus baris pemetaan, atau mengimpor definisi skema kustom dari berkas Excel eksternal.
           </span>
         </div>
         <div style={{ display: 'flex', gap: '8px', flexShrink: 0 }}>

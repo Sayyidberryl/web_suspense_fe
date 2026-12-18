@@ -34,28 +34,12 @@ export const TABLE_CONFIG = [
     count: 202578,
   },
   {
-    id: 'acceptance_merge_okt',
-    tableName: 'FACUL_ETL_MH_AKSEPTASI_MERGE_OKT',
-    label: 'MH - Merged Akseptasi',
-    fullLabel: 'MH - Merged Akseptasi',
-    description: 'Tabel DWH akseptasi hasil merge Oktober (203.743 baris)',
-    count: 203743,
-  },
-  {
-    id: 'loss_pla',
-    tableName: 'FACUL_ETL_MH_LOSS_PLA',
-    label: 'MH - Data Loss PLA',
-    fullLabel: 'MH - Data Loss PLA',
-    description: 'Tabel klaim loss yang masih outstanding / belum diselesaikan',
-    count: 202578,
-  },
-  {
-    id: 'loss_sla',
-    tableName: 'FACUL_ETL_MH_LOSS_SETTLE',
-    label: 'MH - Data Loss SLA',
-    fullLabel: 'MH - Data Loss SLA',
-    description: 'Tabel klaim loss yang telah diselesaikan (settled)',
-    count: 202578,
+    id: 'claim',
+    tableName: 'facultative_etl_settled_os',
+    label: 'MH - Data Klaim',
+    fullLabel: 'MH - Data Klaim',
+    description: 'Tabel data klaim reasuransi fakultatif (Settled & Outstanding)',
+    count: 2255,
   }
 ];
 
@@ -67,14 +51,21 @@ const COL_LABEL_MAP = {
   broker: 'Broker',
   nama_tertanggung: 'Tertanggung',
   afiliasi_tertanggung: 'Afiliasi',
+  afiliasi_tertanggung_1: 'Afiliasi 1',
+  afiliasi_tertanggung_2: 'Afiliasi 2',
+  afiliasi_tertanggung_3: 'Afiliasi 3',
+  afiliasi_tertanggung_4: 'Afiliasi 4',
+  afiliasi_tertanggung_5: 'Afiliasi 5',
   nama_tertanggung_loss: 'Tertanggung Loss',
   nama_kapal: 'Nama Kapal',
   code_kapal: 'Kode Kapal',
   sum_insured: 'Sum Insured',
   loss_amount: 'Loss Amount',
+  our_loss_amount: 'Our Loss Amount',
   currency: 'Currency',
   date_of_loss: 'Tgl Loss',
   loss_cause: 'Penyebab Loss',
+  cause_of_loss: 'Penyebab Loss',
   status: 'Status',
   coverage: 'Coverage',
   start_date: 'Start Date',
@@ -100,10 +91,15 @@ const COL_LABEL_MAP = {
   settled_or_os: 'Settled/OS',
 };
 
+/** Determine if a table ID refers to the acceptance dataset */
+function isAcceptanceTable(tableId) {
+  return tableId === 'acceptance' || tableId === 'FACUL_ETL_MH_AKSEPTASI';
+}
+
 /** Auto-generate column metadata from a sample row */
 function inferColumns(sampleRow, tableId) {
   if (!sampleRow) return [];
-  const isAcceptance = tableId === 'acceptance' || tableId === 'acceptance_merge_okt' || tableId === 'FACUL_ETL_MH_AKSEPTASI_MERGE_OKT';
+  const isAcceptance = isAcceptanceTable(tableId);
   return Object.keys(sampleRow)
     .filter((k) => {
       if (k === 'id') return false;
@@ -143,7 +139,8 @@ function buildFilterParams(tableId, filters = {}) {
   addIlike('fac_code', filters.facCode);
   addIlike('broker', filters.broker);
   addIlike('currency', filters.currency);
-  addIlike('loss_cause', filters.lossCause);
+  const lossCauseCol = (tableId === 'claim' || tableId === 'facultative_etl_settled_os') ? 'cause_of_loss' : 'loss_cause';
+  addIlike(lossCauseCol, filters.lossCause);
   if (filters.dateOfLoss && typeof filters.dateOfLoss === 'string' && filters.dateOfLoss.trim()) {
     parts.push(`date_of_loss=eq.${encodeURIComponent(filters.dateOfLoss.trim())}`);
   }
@@ -166,7 +163,7 @@ function buildFilterParams(tableId, filters = {}) {
     parts.push(`code_kapal=ilike.*${encodeURIComponent(vesselCodeVal)}*`);
   }
 
-  const isAcceptance = tableId === 'acceptance' || tableId === 'acceptance_merge_okt' || tableId === 'FACUL_ETL_MH_AKSEPTASI_MERGE_OKT' || tableId.startsWith('etl_out_');
+  const isAcceptance = isAcceptanceTable(tableId) || tableId.startsWith('etl_out_');
 
   // Insured Name
   const insuredVal = (filters.insuredName || filters.insuredLossName || '').trim();
@@ -294,9 +291,9 @@ export const facLensService = {
       const contentRange = res.headers.get('content-range') || '';
       let total = contentRange.includes('/')
         ? parseInt(contentRange.split('/')[1], 10)
-        : 0;
-      if (!total || isNaN(total)) {
-        total = cfg.count || 202578;
+        : NaN;
+      if (isNaN(total)) {
+        total = cfg.count || 0;
       }
 
       const data = await res.json();
@@ -401,7 +398,7 @@ export const facLensService = {
 
       if (!data || !data.length) return;
 
-      const isAcceptance = tableId === 'acceptance' || tableId === 'acceptance_merge_okt' || tableId === 'FACUL_ETL_MH_AKSEPTASI_MERGE_OKT';
+      const isAcceptance = isAcceptanceTable(tableId);
       const keys = Object.keys(data[0]).filter(
         (k) => k !== 'id' && !(isAcceptance && k === 'status')
       );
@@ -467,7 +464,7 @@ export const facLensService = {
         return false;
       }
 
-      const isAcceptance = tableId === 'acceptance' || tableId === 'acceptance_merge_okt' || tableId === 'FACUL_ETL_MH_AKSEPTASI_MERGE_OKT';
+      const isAcceptance = isAcceptanceTable(tableId);
       const keys = Object.keys(rowsToExport[0]).filter(
         (k) => k !== 'id' && !(isAcceptance && k === 'status')
       );

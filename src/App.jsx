@@ -44,16 +44,13 @@ export default function App() {
   
   // Tab switcher for the DWH tables:
   // 'acceptance' -> FACUL_ETL_MH_AKSEPTASI (MH - Data Akseptasi)
-  // 'loss_pla'   -> FACUL_ETL_MH_LOSS_PLA (MH - Data Loss PLA)
-  // 'loss_sla'   -> FACUL_ETL_MH_LOSS_SETTLE (MH - Data Loss SLA)
+  // 'claim'      -> facultative_etl_settled_os (MH - Data Klaim)
   const [selectedTableTab, setSelectedTableTab] = useState('acceptance');
 
   // Dynamic titles for sheet tabs (synced with table and file titles)
   const [tabTitles, setTabTitles] = useState({
     acceptance: 'MH - Data Akseptasi',
-    acceptance_merge_okt: 'MH - Merged Akseptasi',
-    loss_pla: 'MH - Data Loss PLA',
-    loss_sla: 'MH - Data Loss SLA'
+    claim: 'MH - Data Klaim'
   });
 
   const [isExporting, setIsExporting] = useState(false);
@@ -95,7 +92,7 @@ export default function App() {
   const [, startTransition] = useTransition();
 
   // Dashboard Dynamic Tabs State
-  const [openTabs, setOpenTabs] = useState(['acceptance', 'acceptance_merge_okt', 'loss_pla', 'loss_sla']);
+  const [openTabs, setOpenTabs] = useState(['acceptance', 'claim']);
 
   const handleAddTab = (tabId) => {
     if (!openTabs.includes(tabId)) {
@@ -444,10 +441,16 @@ export default function App() {
 
     // Tentukan target base table
     let tableId = 'acceptance';
-    if (template.includes('PLA') || outputTitle.toLowerCase().includes('pla')) {
-      tableId = 'loss_pla';
-    } else if (template.includes('SLA') || template.includes('Settle') || outputTitle.toLowerCase().includes('sla')) {
-      tableId = 'loss_sla';
+    if (
+      template.includes('Klaim') ||
+      template.includes('PLA') ||
+      template.includes('SLA') ||
+      template.includes('Settle') ||
+      outputTitle.toLowerCase().includes('klaim') ||
+      outputTitle.toLowerCase().includes('pla') ||
+      outputTitle.toLowerCase().includes('sla')
+    ) {
+      tableId = 'claim';
     }
 
     // Robust detection of the column holding fac_code / policy reference

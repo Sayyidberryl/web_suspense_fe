@@ -61,60 +61,36 @@ export const MAPPINGS_AKSEPTASI_MH = [
   { no: 29, standard_name: 'RIU Net Premium', excel_col: '-- Pilih Kolom Excel --', field_db: 'riu_net_premium', data_type: 'NUMERIC', status: 'unmapped', is_optional: true }
 ];
 
-// 2. Template Loss PLA (Marine Hull) - 24 Columns (Schema: FACUL_ETL_MH_LOSS_PLA)
-export const MAPPINGS_LOSS_PLA_MH = [
+// 2. Template Klaim (Marine Hull) - 28 Columns (Schema: facultative_etl_settled_os)
+export const MAPPINGS_KLAIM_MH = [
   { no: 1, standard_name: 'Fac Code', excel_col: 'fac_code', field_db: 'fac_code', data_type: 'VARCHAR', status: 'mapped', is_optional: false },
-  { no: 2, standard_name: 'Reff Number', excel_col: 'fac_old_ref', field_db: 'reff_number', data_type: 'TEXT', status: 'mapped', is_optional: false },
+  { no: 2, standard_name: 'Reff Number', excel_col: 'fac_old_ref', field_db: 'reff_number', data_type: 'TEXT', status: 'mapped', is_optional: true },
   { no: 3, standard_name: 'Direct', excel_col: 'fac_cedant', field_db: 'direct', data_type: 'TEXT', status: 'mapped', is_optional: false },
   { no: 4, standard_name: 'Broker', excel_col: 'fac_broker', field_db: 'broker', data_type: 'TEXT', status: 'mapped', is_optional: false },
   { no: 5, standard_name: 'Nama Tertanggung', excel_col: 'fac_insured', field_db: 'nama_tertanggung', data_type: 'TEXT', status: 'mapped', is_optional: false },
-  { no: 6, standard_name: 'Afiliasi Tertanggung', excel_col: 'fac_insured_code', field_db: 'afiliasi_tertanggung', data_type: 'TEXT', status: 'mapped', is_optional: true },
-  { no: 7, standard_name: 'Nama Tertanngung yang Loss', excel_col: 'fac_insured', field_db: 'nama_tertanggung_loss', data_type: 'TEXT', status: 'mapped', is_optional: true },
-  { no: 8, standard_name: 'Nama Kapal', excel_col: 'fac_vessel', field_db: 'nama_kapal', data_type: 'TEXT', status: 'mapped', is_optional: false },
-  { no: 9, standard_name: 'Type of Vessel', excel_col: 'fac_c_hull', field_db: 'type_of_vessel', data_type: 'TEXT', status: 'mapped', is_optional: false },
-  { no: 10, standard_name: 'Code Kapal', excel_col: 'fac_coycode', field_db: 'code_kapal', data_type: 'TEXT', status: 'mapped', is_optional: false },
-  { no: 11, standard_name: 'Size of Vessel', excel_col: 'fac_tonage', field_db: 'size_of_vessel', data_type: 'TEXT', status: 'mapped', is_optional: false },
-  { no: 12, standard_name: 'Year of Built', excel_col: 'fac_old', field_db: 'year_of_built', data_type: 'TEXT', status: 'mapped', is_optional: false },
-  { no: 13, standard_name: 'Type of Material', excel_col: 'fac_constr', field_db: 'type_of_material', data_type: 'TEXT', status: 'mapped', is_optional: false },
-  { no: 14, standard_name: 'Classification', excel_col: 'fac_classifi', field_db: 'classification', data_type: 'TEXT', status: 'mapped', is_optional: false },
-  { no: 15, standard_name: 'Flag', excel_col: 'fac_sterr', field_db: 'flag', data_type: 'TEXT', status: 'mapped', is_optional: true },
-  { no: 16, standard_name: 'Last Docking Date', excel_col: 'fac_doc_date', field_db: 'last_docking_date', data_type: 'DATE', status: 'mapped', is_optional: true },
-  { no: 17, standard_name: 'Jenis Muatan', excel_col: 'fac_cargo', field_db: 'jenis_muatan', data_type: 'TEXT', status: 'mapped', is_optional: false },
-  { no: 18, standard_name: 'RIU Share', excel_col: 'fac_wrt_shr', field_db: 'riu_share', data_type: 'NUMERIC', status: 'mapped', is_optional: false },
-  { no: 19, standard_name: 'Date of Loss or UW Year', excel_col: 'fac_doc_date', field_db: 'date_of_loss', data_type: 'DATE', status: 'mapped', is_optional: false },
-  { no: 20, standard_name: 'Currency', excel_col: 'fac_currency', field_db: 'currency', data_type: 'VARCHAR', status: 'mapped', is_optional: false },
-  { no: 21, standard_name: 'OUR LOSS Amount', excel_col: 'fac_our_amt', field_db: 'loss_amount', data_type: 'NUMERIC', status: 'mapped', is_optional: false },
-  { no: 22, standard_name: 'Cause of Loss', excel_col: 'fac_risk', field_db: 'loss_cause', data_type: 'TEXT', status: 'mapped', is_optional: false },
-  { no: 23, standard_name: 'LOSS DETAIL', excel_col: 'fac_desc', field_db: 'loss_detail', data_type: 'TEXT', status: 'mapped', is_optional: true },
-  { no: 24, standard_name: 'Settled or OS', excel_col: 'fac_acc_sts', field_db: 'settled_or_os', data_type: 'TEXT', status: 'mapped', is_optional: false }
-];
-
-// 3. Template Loss SLA (Marine Hull) - 24 Columns (Schema: FACUL_ETL_MH_LOSS_SETTLE)
-export const MAPPINGS_LOSS_SLA_MH = [
-  { no: 1, standard_name: 'Fac Code', excel_col: 'fac_code', field_db: 'fac_code', data_type: 'VARCHAR', status: 'mapped', is_optional: false },
-  { no: 2, standard_name: 'Reff Number', excel_col: 'fac_old_ref', field_db: 'reff_number', data_type: 'TEXT', status: 'mapped', is_optional: false },
-  { no: 3, standard_name: 'Direct', excel_col: 'fac_cedant', field_db: 'direct', data_type: 'TEXT', status: 'mapped', is_optional: false },
-  { no: 4, standard_name: 'Broker', excel_col: 'fac_broker', field_db: 'broker', data_type: 'TEXT', status: 'mapped', is_optional: false },
-  { no: 5, standard_name: 'Nama Tertanggung', excel_col: 'fac_insured', field_db: 'nama_tertanggung', data_type: 'TEXT', status: 'mapped', is_optional: false },
-  { no: 6, standard_name: 'Afiliasi Tertanggung', excel_col: 'fac_insured_code', field_db: 'afiliasi_tertanggung', data_type: 'TEXT', status: 'mapped', is_optional: true },
-  { no: 7, standard_name: 'Nama Tertanngung yang Loss', excel_col: 'fac_insured', field_db: 'nama_tertanggung_loss', data_type: 'TEXT', status: 'mapped', is_optional: true },
-  { no: 8, standard_name: 'Nama Kapal', excel_col: 'fac_vessel', field_db: 'nama_kapal', data_type: 'TEXT', status: 'mapped', is_optional: false },
-  { no: 9, standard_name: 'Type of Vessel', excel_col: 'fac_c_hull', field_db: 'type_of_vessel', data_type: 'TEXT', status: 'mapped', is_optional: false },
-  { no: 10, standard_name: 'Code Kapal', excel_col: 'fac_coycode', field_db: 'code_kapal', data_type: 'TEXT', status: 'mapped', is_optional: false },
-  { no: 11, standard_name: 'Size of Vessel', excel_col: 'fac_tonage', field_db: 'size_of_vessel', data_type: 'TEXT', status: 'mapped', is_optional: false },
-  { no: 12, standard_name: 'Year of Built', excel_col: 'fac_old', field_db: 'year_of_built', data_type: 'TEXT', status: 'mapped', is_optional: false },
-  { no: 13, standard_name: 'Type of Material', excel_col: 'fac_constr', field_db: 'type_of_material', data_type: 'TEXT', status: 'mapped', is_optional: false },
-  { no: 14, standard_name: 'Classification', excel_col: 'fac_classifi', field_db: 'classification', data_type: 'TEXT', status: 'mapped', is_optional: false },
-  { no: 15, standard_name: 'Flag', excel_col: 'fac_sterr', field_db: 'flag', data_type: 'TEXT', status: 'mapped', is_optional: true },
-  { no: 16, standard_name: 'Last Docking Date', excel_col: 'fac_doc_date', field_db: 'last_docking_date', data_type: 'DATE', status: 'mapped', is_optional: true },
-  { no: 17, standard_name: 'Jenis Muatan', excel_col: 'fac_cargo', field_db: 'jenis_muatan', data_type: 'TEXT', status: 'mapped', is_optional: false },
-  { no: 18, standard_name: 'RIU Share', excel_col: 'fac_wrt_shr', field_db: 'riu_share', data_type: 'NUMERIC', status: 'mapped', is_optional: false },
-  { no: 19, standard_name: 'Date of Loss or UW Year', excel_col: 'fac_doc_date', field_db: 'date_of_loss', data_type: 'DATE', status: 'mapped', is_optional: false },
-  { no: 20, standard_name: 'Currency', excel_col: 'fac_currency', field_db: 'currency', data_type: 'VARCHAR', status: 'mapped', is_optional: false },
-  { no: 21, standard_name: 'OUR LOSS Amount', excel_col: 'fac_our_amt', field_db: 'loss_amount', data_type: 'NUMERIC', status: 'mapped', is_optional: false },
-  { no: 22, standard_name: 'Cause of Loss', excel_col: 'fac_risk', field_db: 'loss_cause', data_type: 'TEXT', status: 'mapped', is_optional: false },
-  { no: 23, standard_name: 'LOSS DETAIL', excel_col: 'fac_desc', field_db: 'loss_detail', data_type: 'TEXT', status: 'mapped', is_optional: true },
-  { no: 24, standard_name: 'Settled or OS', excel_col: 'fac_acc_sts', field_db: 'settled_or_os', data_type: 'TEXT', status: 'mapped', is_optional: false }
+  { no: 6, standard_name: 'Afiliasi Tertanggung 1', excel_col: 'fac_insured_code', field_db: 'afiliasi_tertanggung_1', data_type: 'TEXT', status: 'mapped', is_optional: true },
+  { no: 7, standard_name: 'Afiliasi Tertanggung 2', excel_col: '-- Pilih Kolom Excel --', field_db: 'afiliasi_tertanggung_2', data_type: 'TEXT', status: 'unmapped', is_optional: true },
+  { no: 8, standard_name: 'Afiliasi Tertanggung 3', excel_col: '-- Pilih Kolom Excel --', field_db: 'afiliasi_tertanggung_3', data_type: 'TEXT', status: 'unmapped', is_optional: true },
+  { no: 9, standard_name: 'Afiliasi Tertanggung 4', excel_col: '-- Pilih Kolom Excel --', field_db: 'afiliasi_tertanggung_4', data_type: 'TEXT', status: 'unmapped', is_optional: true },
+  { no: 10, standard_name: 'Afiliasi Tertanggung 5', excel_col: '-- Pilih Kolom Excel --', field_db: 'afiliasi_tertanggung_5', data_type: 'TEXT', status: 'unmapped', is_optional: true },
+  { no: 11, standard_name: 'Nama Tertanggung Loss', excel_col: 'fac_insured', field_db: 'nama_tertanggung_loss', data_type: 'TEXT', status: 'mapped', is_optional: true },
+  { no: 12, standard_name: 'Nama Kapal', excel_col: 'fac_vessel', field_db: 'nama_kapal', data_type: 'TEXT', status: 'mapped', is_optional: false },
+  { no: 13, standard_name: 'Type of Vessel', excel_col: 'fac_c_hull', field_db: 'type_of_vessel', data_type: 'TEXT', status: 'mapped', is_optional: false },
+  { no: 14, standard_name: 'Code Kapal', excel_col: 'fac_coycode', field_db: 'code_kapal', data_type: 'TEXT', status: 'mapped', is_optional: false },
+  { no: 15, standard_name: 'Size of Vessel', excel_col: 'fac_tonage', field_db: 'size_of_vessel', data_type: 'TEXT', status: 'mapped', is_optional: false },
+  { no: 16, standard_name: 'Year of Built', excel_col: 'fac_old', field_db: 'year_of_built', data_type: 'TEXT', status: 'mapped', is_optional: false },
+  { no: 17, standard_name: 'Type of Material', excel_col: 'fac_constr', field_db: 'type_of_material', data_type: 'TEXT', status: 'mapped', is_optional: false },
+  { no: 18, standard_name: 'Classification', excel_col: 'fac_classifi', field_db: 'classification', data_type: 'TEXT', status: 'mapped', is_optional: false },
+  { no: 19, standard_name: 'Flag', excel_col: 'fac_sterr', field_db: 'flag', data_type: 'TEXT', status: 'mapped', is_optional: true },
+  { no: 20, standard_name: 'Last Docking Date', excel_col: 'fac_doc_date', field_db: 'last_docking_date', data_type: 'DATE', status: 'mapped', is_optional: true },
+  { no: 21, standard_name: 'Jenis Muatan', excel_col: 'fac_cargo', field_db: 'jenis_muatan', data_type: 'TEXT', status: 'mapped', is_optional: false },
+  { no: 22, standard_name: 'RIU Share', excel_col: 'fac_wrt_shr', field_db: 'riu_share', data_type: 'NUMERIC', status: 'mapped', is_optional: false },
+  { no: 23, standard_name: 'Date of Loss', excel_col: 'fac_doc_date', field_db: 'date_of_loss', data_type: 'DATE', status: 'mapped', is_optional: false },
+  { no: 24, standard_name: 'Currency', excel_col: 'fac_currency', field_db: 'currency', data_type: 'VARCHAR', status: 'mapped', is_optional: false },
+  { no: 25, standard_name: 'OUR LOSS Amount', excel_col: 'fac_our_amt', field_db: 'our_loss_amount', data_type: 'NUMERIC', status: 'mapped', is_optional: false },
+  { no: 26, standard_name: 'Cause of Loss', excel_col: 'fac_risk', field_db: 'cause_of_loss', data_type: 'TEXT', status: 'mapped', is_optional: false },
+  { no: 27, standard_name: 'LOSS DETAIL', excel_col: 'fac_desc', field_db: 'loss_detail', data_type: 'TEXT', status: 'mapped', is_optional: true },
+  { no: 28, standard_name: 'Settled or OS', excel_col: 'fac_acc_sts', field_db: 'settled_or_os', data_type: 'TEXT', status: 'mapped', is_optional: false }
 ];
 
 // Clear any pre-mapped source columns so user configures from uploaded file
@@ -127,7 +103,7 @@ const clearSourceColumns = (mappings) =>
 
 export const DEFAULT_MAPPINGS = MAPPINGS_AKSEPTASI_MH.map((m) => ({ ...m }));
 
-// 3 Default System Templates for Marine Hull
+// 2 Default System Templates for Marine Hull
 export const SYSTEM_TEMPLATES = [
   {
     id: 1,
@@ -140,21 +116,12 @@ export const SYSTEM_TEMPLATES = [
   },
   {
     id: 2,
-    name: 'Template Loss PLA (Marine Hull)',
+    name: 'Template Klaim (Marine Hull)',
     cob: 'Marine Hull',
-    target_schema: 'FACUL_ETL_MH_LOSS_PLA',
-    column_count: 24,
-    description: 'Pemetaan klaim awal / Preliminary Loss Advice (OS)',
-    mappings: MAPPINGS_LOSS_PLA_MH.map((m) => ({ ...m }))
-  },
-  {
-    id: 3,
-    name: 'Template Loss SLA (Marine Hull)',
-    cob: 'Marine Hull',
-    target_schema: 'FACUL_ETL_MH_LOSS_SETTLE',
-    column_count: 24,
-    description: 'Pemetaan klaim lunas / Settled Loss Advice',
-    mappings: MAPPINGS_LOSS_SLA_MH.map((m) => ({ ...m }))
+    target_schema: 'facultative_etl_settled_os',
+    column_count: 28,
+    description: 'Pemetaan skema MH - Data Klaim (Settled & OS)',
+    mappings: MAPPINGS_KLAIM_MH.map((m) => ({ ...m }))
   }
 ];
 
@@ -165,10 +132,12 @@ export const mappingService = {
     try {
       const res = await apiClient.get('/api/mapping-templates');
       if (res && Array.isArray(res) && res.length > 0) {
-        // Filter out any legacy templates (Tripakarta, Bordero Fire)
+        // Filter out legacy templates (Tripakarta, Bordero Fire, old PLA/SLA)
         const validCustom = res.filter(t => 
           !t.name?.toLowerCase().includes('tripakarta') && 
           !t.name?.toLowerCase().includes('bordero') &&
+          !t.name?.toLowerCase().includes('loss pla') &&
+          !t.name?.toLowerCase().includes('loss sla') &&
           !SYSTEM_TEMPLATES.some(st => st.name === t.name)
         );
         return [...SYSTEM_TEMPLATES, ...validCustom];
@@ -520,18 +489,18 @@ export const mappingService = {
       return '-- Pilih Kolom Excel --';
     }
 
-    // Loss PLA & SLA specifics:
+    // Loss / Claim specifics:
     if (fieldDb === 'nama_tertanggung_loss' || stdName.includes('tertanngung') || stdName.includes('loss')) {
       return findCol(['fac_insured', 'nama_tertanggung_loss', 'insured']) || 'fac_insured';
     }
     if (fieldDb === 'date_of_loss' || stdName.includes('date of loss')) {
       return findCol(['fac_doc_date', 'date_of_loss', 'doc_date']) || 'fac_doc_date';
     }
-    if (fieldDb === 'loss_amount' || stdName.includes('loss amount')) {
-      return findCol(['fac_our_amt', 'loss_amount', 'our_amt']) || 'fac_our_amt';
+    if (fieldDb === 'loss_amount' || fieldDb === 'our_loss_amount' || stdName.includes('loss amount')) {
+      return findCol(['fac_our_amt', 'our_loss_amount', 'loss_amount', 'our_amt']) || 'fac_our_amt';
     }
-    if (fieldDb === 'loss_cause' || stdName.includes('cause of loss')) {
-      return findCol(['fac_risk', 'loss_cause', 'risk']) || 'fac_risk';
+    if (fieldDb === 'loss_cause' || fieldDb === 'cause_of_loss' || stdName.includes('cause of loss')) {
+      return findCol(['fac_risk', 'cause_of_loss', 'loss_cause', 'risk']) || 'fac_risk';
     }
     if (fieldDb === 'loss_detail' || stdName.includes('loss detail')) {
       return findCol(['fac_desc', 'loss_detail', 'desc']) || 'fac_desc';

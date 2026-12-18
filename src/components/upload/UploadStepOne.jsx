@@ -207,8 +207,7 @@ export default function UploadStepOne({ onProceedToMapping }) {
                   setMappingTemplate(val);
                   if (!outputTitle || outputTitle.startsWith('MH - Data')) {
                     if (val.includes('Akseptasi')) setOutputTitle('MH - Data Akseptasi');
-                    else if (val.includes('PLA')) setOutputTitle('MH - Data Loss PLA');
-                    else if (val.includes('SLA')) setOutputTitle('MH - Data Loss SLA');
+                    else if (val.includes('Klaim')) setOutputTitle('MH - Data Klaim');
                   }
                 }}
                 className="form-select select-custom-field"
@@ -216,11 +215,8 @@ export default function UploadStepOne({ onProceedToMapping }) {
                 <option value="Template Akseptasi (Marine Hull)">
                   Template Standar Akseptasi (Marine Hull)
                 </option>
-                <option value="Template Loss PLA (Marine Hull)">
-                  Template Standar Loss PLA (Marine Hull)
-                </option>
-                <option value="Template Loss SLA (Marine Hull)">
-                  Template Standar Loss SLA (Marine Hull)
+                <option value="Template Klaim (Marine Hull)">
+                  Template Standar Klaim (Marine Hull)
                 </option>
               </select>
             </div>

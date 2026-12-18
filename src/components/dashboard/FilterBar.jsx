@@ -16,10 +16,10 @@ export default function FilterBar({ filters, onFilterChange }) {
       tooltip: 'Nama Perusahaan Asuransi Ceding / Direct'
     },
     {
-      id: 'insuredLossName',
-      label: 'Insured Loss Name',
-      placeholder: 'Enter nama_tertanggung_loss...',
-      tooltip: 'Nama Tertanggung / Korban Klaim Kerugian'
+      id: 'insuredName',
+      label: 'Insured Name',
+      placeholder: 'Enter nama_tertanggung...',
+      tooltip: 'Nama Tertanggung'
     },
     {
       id: 'vesselName',
