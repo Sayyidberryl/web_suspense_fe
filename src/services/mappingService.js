@@ -28,37 +28,42 @@ export const AVAILABLE_EXCEL_COLUMNS = [
   'fac_doc_date'
 ];
 
-// 1. Template Akseptasi (Marine Hull) - 29 Columns (Schema: FACUL_ETL_MH_AKSEPTASI)
+// 1. Template Akseptasi (Marine Hull) - 34 Columns (Schema: FACUL_ETL_MH_AKSEPTASI)
 export const MAPPINGS_AKSEPTASI_MH = [
   { no: 1, standard_name: 'Fac Code', excel_col: 'fac_code', field_db: 'fac_code', data_type: 'VARCHAR', status: 'mapped', is_optional: false },
   { no: 2, standard_name: 'Reff Number', excel_col: '-- Pilih Kolom Excel --', field_db: 'reff_number', data_type: 'TEXT', status: 'unmapped', is_optional: true },
   { no: 3, standard_name: 'Direct', excel_col: 'fac_cedant', field_db: 'direct', data_type: 'TEXT', status: 'mapped', is_optional: false },
   { no: 4, standard_name: 'Broker', excel_col: 'fac_broker', field_db: 'broker', data_type: 'TEXT', status: 'mapped', is_optional: false },
   { no: 5, standard_name: 'Nama Tertanggung', excel_col: 'fac_insured', field_db: 'nama_tertanggung', data_type: 'TEXT', status: 'mapped', is_optional: false },
-  { no: 6, standard_name: 'Afiliasi Tertanggung', excel_col: 'fac_insured', field_db: 'afiliasi_tertanggung', data_type: 'TEXT', status: 'mapped', is_optional: true },
-  { no: 7, standard_name: 'Coverage', excel_col: 'fac_cover', field_db: 'coverage', data_type: 'TEXT', status: 'mapped', is_optional: false },
-  { no: 8, standard_name: 'Start Date', excel_col: 'fac_com_date', field_db: 'start_date', data_type: 'DATE', status: 'mapped', is_optional: false },
-  { no: 9, standard_name: 'End Date', excel_col: 'fac_exp_date', field_db: 'end_date', data_type: 'DATE', status: 'mapped', is_optional: false },
-  { no: 10, standard_name: 'Acceptance Status', excel_col: 'fac_acc_sts', field_db: 'acceptance_status', data_type: 'TEXT', status: 'mapped', is_optional: false },
-  { no: 11, standard_name: 'Nama Kapal', excel_col: 'fac_desc', field_db: 'nama_kapal', data_type: 'TEXT', status: 'mapped', is_optional: false },
-  { no: 12, standard_name: 'Type of Vessel', excel_col: 'fac_desc', field_db: 'type_of_vessel', data_type: 'TEXT', status: 'mapped', is_optional: false },
-  { no: 13, standard_name: 'Code Kapal', excel_col: 'fac_desc', field_db: 'code_kapal', data_type: 'TEXT', status: 'mapped', is_optional: false },
-  { no: 14, standard_name: 'Size of Vessel', excel_col: 'fac_desc', field_db: 'size_of_vessel', data_type: 'TEXT', status: 'mapped', is_optional: false },
-  { no: 15, standard_name: 'Year of Built', excel_col: 'fac_desc', field_db: 'year_of_built', data_type: 'TEXT', status: 'mapped', is_optional: false },
-  { no: 16, standard_name: 'Type of Material', excel_col: 'fac_desc', field_db: 'type_of_material', data_type: 'TEXT', status: 'mapped', is_optional: false },
-  { no: 17, standard_name: 'Classification', excel_col: 'fac_desc', field_db: 'classification', data_type: 'TEXT', status: 'mapped', is_optional: false },
-  { no: 18, standard_name: 'Flag', excel_col: '-- Pilih Kolom Excel --', field_db: 'flag', data_type: 'TEXT', status: 'unmapped', is_optional: true },
-  { no: 19, standard_name: 'Last Docking Date', excel_col: '-- Pilih Kolom Excel --', field_db: 'last_docking_date', data_type: 'DATE', status: 'unmapped', is_optional: true },
-  { no: 20, standard_name: 'Jenis Muatan', excel_col: '-- Pilih Kolom Excel --', field_db: 'jenis_muatan', data_type: 'TEXT', status: 'unmapped', is_optional: true },
-  { no: 21, standard_name: 'Trading Area', excel_col: '-- Pilih Kolom Excel --', field_db: 'trading_area', data_type: 'TEXT', status: 'unmapped', is_optional: true },
-  { no: 22, standard_name: 'Currency', excel_col: 'fac_currency', field_db: 'currency', data_type: 'VARCHAR', status: 'mapped', is_optional: false },
-  { no: 23, standard_name: 'Insured value', excel_col: 'fac_totsi', field_db: 'insured_value', data_type: 'NUMERIC', status: 'mapped', is_optional: false },
-  { no: 24, standard_name: 'Premium Rate', excel_col: 'fac_prem_rate', field_db: 'premium_rate', data_type: 'NUMERIC', status: 'mapped', is_optional: false },
-  { no: 25, standard_name: 'Premium Amount', excel_col: '-- Pilih Kolom Excel --', field_db: 'premium_amount', data_type: 'NUMERIC', status: 'unmapped', is_optional: true },
-  { no: 26, standard_name: 'RIC', excel_col: '-- Pilih Kolom Excel --', field_db: 'ric', data_type: 'TEXT', status: 'unmapped', is_optional: true },
-  { no: 27, standard_name: 'RIU Share', excel_col: 'Fac_snd_shr', field_db: 'riu_share', data_type: 'NUMERIC', status: 'mapped', is_optional: false },
-  { no: 28, standard_name: 'RIU Gross Premium', excel_col: 'fac_gpremium', field_db: 'riu_gross_premium', data_type: 'NUMERIC', status: 'mapped', is_optional: false },
-  { no: 29, standard_name: 'RIU Net Premium', excel_col: '-- Pilih Kolom Excel --', field_db: 'riu_net_premium', data_type: 'NUMERIC', status: 'unmapped', is_optional: true }
+  { no: 6, standard_name: 'Afiliasi Tertanggung 1', excel_col: 'fac_insured', field_db: 'afiliasi_tertanggung_1', data_type: 'TEXT', status: 'mapped', is_optional: true },
+  { no: 7, standard_name: 'Afiliasi Tertanggung 2', excel_col: '-- Pilih Kolom Excel --', field_db: 'afiliasi_tertanggung_2', data_type: 'TEXT', status: 'unmapped', is_optional: true },
+  { no: 8, standard_name: 'Afiliasi Tertanggung 3', excel_col: '-- Pilih Kolom Excel --', field_db: 'afiliasi_tertanggung_3', data_type: 'TEXT', status: 'unmapped', is_optional: true },
+  { no: 9, standard_name: 'Afiliasi Tertanggung 4', excel_col: '-- Pilih Kolom Excel --', field_db: 'afiliasi_tertanggung_4', data_type: 'TEXT', status: 'unmapped', is_optional: true },
+  { no: 10, standard_name: 'Afiliasi Tertanggung 5', excel_col: '-- Pilih Kolom Excel --', field_db: 'afiliasi_tertanggung_5', data_type: 'TEXT', status: 'unmapped', is_optional: true },
+  { no: 11, standard_name: 'Coverage', excel_col: 'fac_cover', field_db: 'coverage', data_type: 'TEXT', status: 'mapped', is_optional: false },
+  { no: 12, standard_name: 'Start Date', excel_col: 'fac_com_date', field_db: 'start_date', data_type: 'DATE', status: 'mapped', is_optional: false },
+  { no: 13, standard_name: 'End Date', excel_col: 'fac_exp_date', field_db: 'end_date', data_type: 'DATE', status: 'mapped', is_optional: false },
+  { no: 14, standard_name: 'Acceptance Status', excel_col: 'fac_acc_sts', field_db: 'acceptance_status', data_type: 'TEXT', status: 'mapped', is_optional: false },
+  { no: 15, standard_name: 'Nama Kapal', excel_col: 'fac_desc', field_db: 'nama_kapal', data_type: 'TEXT', status: 'mapped', is_optional: false },
+  { no: 16, standard_name: 'Nama Kapal Sebelumnya', excel_col: '-- Pilih Kolom Excel --', field_db: 'nama_kapal_sebelumnya', data_type: 'TEXT', status: 'unmapped', is_optional: true },
+  { no: 17, standard_name: 'Type of Vessel', excel_col: 'fac_desc', field_db: 'type_of_vessel', data_type: 'TEXT', status: 'mapped', is_optional: false },
+  { no: 18, standard_name: 'Code Kapal', excel_col: 'fac_desc', field_db: 'code_kapal', data_type: 'TEXT', status: 'mapped', is_optional: false },
+  { no: 19, standard_name: 'Size of Vessel', excel_col: 'fac_desc', field_db: 'size_of_vessel', data_type: 'TEXT', status: 'mapped', is_optional: false },
+  { no: 20, standard_name: 'Year of Built', excel_col: 'fac_desc', field_db: 'year_of_built', data_type: 'TEXT', status: 'mapped', is_optional: false },
+  { no: 21, standard_name: 'Type of Material', excel_col: 'fac_desc', field_db: 'type_of_material', data_type: 'TEXT', status: 'mapped', is_optional: false },
+  { no: 22, standard_name: 'Classification', excel_col: 'fac_desc', field_db: 'classification', data_type: 'TEXT', status: 'mapped', is_optional: false },
+  { no: 23, standard_name: 'Flag', excel_col: '-- Pilih Kolom Excel --', field_db: 'flag', data_type: 'TEXT', status: 'unmapped', is_optional: true },
+  { no: 24, standard_name: 'Last Docking Date', excel_col: '-- Pilih Kolom Excel --', field_db: 'last_docking_date', data_type: 'DATE', status: 'unmapped', is_optional: true },
+  { no: 25, standard_name: 'Jenis Muatan', excel_col: '-- Pilih Kolom Excel --', field_db: 'jenis_muatan', data_type: 'TEXT', status: 'unmapped', is_optional: true },
+  { no: 26, standard_name: 'Trading Area', excel_col: '-- Pilih Kolom Excel --', field_db: 'trading_area', data_type: 'TEXT', status: 'unmapped', is_optional: true },
+  { no: 27, standard_name: 'Currency', excel_col: 'fac_currency', field_db: 'currency', data_type: 'VARCHAR', status: 'mapped', is_optional: false },
+  { no: 28, standard_name: 'Insured value', excel_col: 'fac_totsi', field_db: 'insured_value', data_type: 'NUMERIC', status: 'mapped', is_optional: false },
+  { no: 29, standard_name: 'Premium Rate', excel_col: 'fac_prem_rate', field_db: 'premium_rate', data_type: 'TEXT', status: 'mapped', is_optional: false },
+  { no: 30, standard_name: 'Premium Amount', excel_col: '-- Pilih Kolom Excel --', field_db: 'premium_amount', data_type: 'NUMERIC', status: 'unmapped', is_optional: true },
+  { no: 31, standard_name: 'RIC', excel_col: '-- Pilih Kolom Excel --', field_db: 'ric', data_type: 'NUMERIC', status: 'unmapped', is_optional: true },
+  { no: 32, standard_name: 'RIU Share', excel_col: 'Fac_snd_shr', field_db: 'riu_share', data_type: 'NUMERIC', status: 'mapped', is_optional: false },
+  { no: 33, standard_name: 'RIU Gross Premium', excel_col: 'fac_gpremium', field_db: 'riu_gross_premium', data_type: 'NUMERIC', status: 'mapped', is_optional: false },
+  { no: 34, standard_name: 'RIU Net Premium', excel_col: '-- Pilih Kolom Excel --', field_db: 'riu_net_premium', data_type: 'NUMERIC', status: 'unmapped', is_optional: true }
 ];
 
 // 2. Template Klaim (Marine Hull) - 28 Columns (Schema: facultative_etl_settled_os)
@@ -110,7 +115,7 @@ export const SYSTEM_TEMPLATES = [
     name: 'Template Akseptasi (Marine Hull)',
     cob: 'Marine Hull',
     target_schema: 'FACUL_ETL_MH_AKSEPTASI',
-    column_count: 29,
+    column_count: 34,
     description: 'Pemetaan skema MH - Data Akseptasi Marine Hull',
     mappings: MAPPINGS_AKSEPTASI_MH.map((m) => ({ ...m }))
   },
@@ -369,9 +374,12 @@ export const mappingService = {
       return findCol(['fac_insured', 'insured', 'nama_tertanggung']) || 'fac_insured';
     }
 
-    // 6. Afiliasi Tertanggung -> insured kedua di column insured
-    if (fieldDb === 'afiliasi_tertanggung' || stdName === 'afiliasi tertanggung') {
-      return findCol(['fac_insured_2', 'insured_2', 'fac_insured_code', 'afiliasi_tertanggung', 'fac_insured']) || 'fac_insured';
+    // 6. Afiliasi Tertanggung 1-5 -> insured kedua di column insured
+    if (fieldDb === 'afiliasi_tertanggung' || fieldDb === 'afiliasi_tertanggung_1' || stdName === 'afiliasi tertanggung' || stdName === 'afiliasi tertanggung 1') {
+      return findCol(['fac_insured_2', 'insured_2', 'fac_insured_code', 'afiliasi_tertanggung_1', 'afiliasi_tertanggung', 'fac_insured']) || 'fac_insured';
+    }
+    if (fieldDb.startsWith('afiliasi_tertanggung_')) {
+      return findCol([fieldDb]) || '-- Pilih Kolom Excel --';
     }
 
     // 7. Coverage -> fac_cover
@@ -397,6 +405,9 @@ export const mappingService = {
     // 11. Nama Kapal -> fac_desc
     if (fieldDb === 'nama_kapal' || stdName === 'nama kapal') {
       return findCol(['fac_desc', 'nama_kapal', 'fac_vessel']) || 'fac_desc';
+    }
+    if (fieldDb === 'nama_kapal_sebelumnya' || stdName === 'nama kapal sebelumnya') {
+      return findCol(['nama_kapal_sebelumnya']) || '-- Pilih Kolom Excel --';
     }
 
     // 12. Type of Vessel -> fac_desc, fac_risk

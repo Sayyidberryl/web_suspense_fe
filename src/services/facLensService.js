@@ -31,7 +31,7 @@ export const TABLE_CONFIG = [
     label: 'MH - Data Akseptasi',
     fullLabel: 'MH - Data Akseptasi',
     description: 'Tabel DWH akseptasi polis, slip penutupan, dan portofolio risiko kapal',
-    count: 202578,
+    count: 216401,
   },
   {
     id: 'claim',
@@ -58,6 +58,7 @@ const COL_LABEL_MAP = {
   afiliasi_tertanggung_5: 'Afiliasi 5',
   nama_tertanggung_loss: 'Tertanggung Loss',
   nama_kapal: 'Nama Kapal',
+  nama_kapal_sebelumnya: 'Nama Kapal Sebelumnya',
   code_kapal: 'Kode Kapal',
   sum_insured: 'Sum Insured',
   loss_amount: 'Loss Amount',
@@ -108,7 +109,7 @@ function inferColumns(sampleRow, tableId) {
       return true;
     })
     .map((k) => {
-      const isAmt = /(amount|sum_insured|value|premium|insured_value|riu)/i.test(k);
+      const isAmt = /(amount|sum_insured|value|premium|insured_value|riu)/i.test(k) && !/rate/i.test(k);
       const isDate = /(date|created_at)/i.test(k);
       const isCode = /(fac_code|reff_number|code_kapal|ric)/i.test(k);
       const isVessel = /nama_kapal/i.test(k);

@@ -87,7 +87,7 @@ export default function DataTable({
     }
 
     // Amount formatting
-    if (col.isAmount || /(amount|sum_insured|value|premium|totsi|our_amt)/i.test(col.key)) {
+    if ((col.isAmount || /(amount|sum_insured|value|premium|totsi|our_amt)/i.test(col.key)) && !/rate/i.test(col.key)) {
       const num = Number(val);
       if (!isNaN(num) && num !== 0) {
         const curr = row.currency || 'IDR';
