@@ -56,6 +56,7 @@ export default function App() {
   const [isExporting, setIsExporting] = useState(false);
   const [isExportingAll, setIsExportingAll] = useState(false);
   const [exportAllProgress, setExportAllProgress] = useState('');
+  const [exportNotice, setExportNotice] = useState(null);
 
   // Dynamic Pagination — default 50 rows per page
   const [pagination, setPagination] = useState({
@@ -366,6 +367,7 @@ export default function App() {
 
   const handleSelectTableTab = (newTab) => {
     setSelectedTableTab(newTab);
+    setExportNotice(null);
     setTableData([]);
     setTableColumns([]);
     setLoading(true);
@@ -389,14 +391,18 @@ export default function App() {
       tabTitles[selectedTableTab] ||
       availableTables.find((t) => t.id === selectedTableTab)?.label ||
       'MH - Data Akseptasi';
+    setExportNotice(null);
     setIsExporting(true);
     try {
-      await facLensService.exportToExcel({
+      const res = await facLensService.exportToExcel({
         tableId: selectedTableTab,
         title: currentTitle,
         filters,
         inMemoryData: tableData
       });
+      if (res && !res.ok && res.message) {
+        setExportNotice({ type: 'error', text: res.message });
+      }
     } finally {
       setIsExporting(false);
     }
@@ -407,17 +413,25 @@ export default function App() {
       tabTitles[selectedTableTab] ||
       availableTables.find((t) => t.id === selectedTableTab)?.label ||
       'MH - Data Akseptasi';
+    setExportNotice(null);
     setIsExportingAll(true);
     setExportAllProgress('Menyiapkan...');
     try {
-      await facLensService.exportAllToExcel({
+      const res = await facLensService.exportAllToExcel({
         tableId: selectedTableTab,
         title: currentTitle,
         filters,
-        onProgress: ({ loaded, total }) => {
-          setExportAllProgress(`${loaded.toLocaleString('id-ID')}/${total.toLocaleString('id-ID')}`);
+        onProgress: ({ label, loaded, total }) => {
+          if (label) {
+            setExportAllProgress(label);
+          } else if (loaded !== undefined && total !== undefined) {
+            setExportAllProgress(`${loaded.toLocaleString('id-ID')}/${total.toLocaleString('id-ID')}`);
+          }
         }
       });
+      if (res && !res.ok && res.message) {
+        setExportNotice({ type: 'error', text: res.message });
+      }
     } finally {
       setIsExportingAll(false);
       setExportAllProgress('');
@@ -697,6 +711,8 @@ export default function App() {
               isExporting={isExporting}
               isExportingAll={isExportingAll}
               exportAllProgress={exportAllProgress}
+              exportNotice={exportNotice}
+              onDismissExportNotice={() => setExportNotice(null)}
               onLoadMore={loadMore}
               hasMore={hasMore}
               isLoadingMore={isLoadingMore}

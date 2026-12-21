@@ -37,6 +37,8 @@ export default function DashboardView({
   isExporting = false,
   isExportingAll = false,
   exportAllProgress = '',
+  exportNotice = null,
+  onDismissExportNotice,
   onLoadMore,
   hasMore = false,
   isLoadingMore = false,
@@ -61,6 +63,45 @@ export default function DashboardView({
         isExportingAll={isExportingAll}
         exportAllProgress={exportAllProgress}
       />
+
+      {exportNotice && (
+        <div
+          role="alert"
+          style={{
+            background: '#fef2f2',
+            borderBottom: '1px solid #fecaca',
+            color: '#991b1b',
+            padding: '10px 20px',
+            fontSize: '0.84rem',
+            fontWeight: 500,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '12px',
+            flexShrink: 0,
+          }}
+        >
+          <span>{exportNotice.text}</span>
+          {onDismissExportNotice && (
+            <button
+              type="button"
+              onClick={onDismissExportNotice}
+              style={{
+                background: 'none',
+                border: 'none',
+                color: '#991b1b',
+                fontWeight: 700,
+                cursor: 'pointer',
+                fontSize: '0.9rem',
+                padding: '0 4px',
+              }}
+              title="Tutup"
+            >
+              ×
+            </button>
+          )}
+        </div>
+      )}
 
       {openTabs.length === 0 ? (
         <div style={{

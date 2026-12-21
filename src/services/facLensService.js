@@ -39,7 +39,7 @@ export const TABLE_CONFIG = [
     label: 'MH - Data Klaim',
     fullLabel: 'MH - Data Klaim',
     description: 'Tabel data klaim reasuransi fakultatif (Settled & Outstanding)',
-    count: 2255,
+    count: 1739,
   }
 ];
 
@@ -510,22 +510,20 @@ export const facLensService = {
       }
 
       if (!rowsToExport || rowsToExport.length === 0) {
-        alert('Tidak ada data yang dapat diunduh.');
-        return false;
+        return { ok: false, message: 'Tidak ada data yang dapat diunduh.' };
       }
 
       buildAndDownloadExcel(rowsToExport, tableId, title, cfg.label);
-      return true;
+      return { ok: true, count: rowsToExport.length };
     } catch (err) {
       console.error('Export to Excel failed:', err);
-      alert('Gagal mengunduh berkas Excel: ' + (err.message || 'Kesalahan jaringan'));
-      return false;
+      return { ok: false, message: 'Gagal mengunduh berkas Excel: ' + (err.message || 'Kesalahan jaringan') };
     }
   },
 
   /**
    * Hybrid full-data Excel export:
-   * - Unfiltered acceptance (216k+ rows): downloads pre-generated .xlsx from Supabase Storage.
+   * - Unfiltered acceptance (216k+ rows): streams pre-generated .xlsx from Supabase Storage as same-origin Blob.
    * - Claim table or filtered queries (<= 25,000 rows): paginated batch fetch from Supabase -> .xlsx.
    */
   async exportAllToExcel({
@@ -546,17 +544,56 @@ export const facLensService = {
     });
 
     try {
-      // Unfiltered Acceptance (216k+ rows): direct CDN download from Supabase Storage
+      // Unfiltered Acceptance (216k+ rows): stream pre-generated file from Supabase Storage into Blob
       if (!hasActiveFilters && isAcceptanceTable(tableId)) {
         const dateStr = new Date().toISOString().slice(0, 10);
         const filename = `MH - Data Akseptasi_${dateStr}.xlsx`;
+        onProgress?.({ label: '0%' });
+
+        const res = await fetch(FULL_AKSEPTASI_EXPORT_URL);
+        if (!res.ok) {
+          throw new Error(`Gagal mengunduh file Excel penuh (${res.status})`);
+        }
+
+        const expectedBytes = parseInt(res.headers.get('content-length') || '0', 10) || 28114134;
+        let blob;
+        if (res.body && typeof res.body.getReader === 'function') {
+          const reader = res.body.getReader();
+          const chunks = [];
+          let received = 0;
+          let lastPct = -1;
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            if (value) {
+              chunks.push(value);
+              received += value.byteLength;
+              const pct = Math.min(99, Math.round((received / expectedBytes) * 100));
+              if (pct !== lastPct) {
+                lastPct = pct;
+                onProgress?.({ label: `${pct}%` });
+              }
+            }
+          }
+          onProgress?.({ label: '100%' });
+          blob = new Blob(chunks, {
+            type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          });
+        } else {
+          blob = await res.blob();
+        }
+
+        const blobUrl = URL.createObjectURL(blob);
         const link = document.createElement('a');
-        link.href = `${FULL_AKSEPTASI_EXPORT_URL}?download=${encodeURIComponent(filename)}`;
-        link.setAttribute('download', filename);
+        link.href = blobUrl;
+        link.download = filename;
         document.body.appendChild(link);
         link.click();
-        document.body.removeChild(link);
-        return true;
+        setTimeout(() => {
+          link.remove();
+          URL.revokeObjectURL(blobUrl);
+        }, 60000);
+        return { ok: true };
       }
 
       const filterQuery = buildFilterParams(tableId, filters);
@@ -594,19 +631,20 @@ export const facLensService = {
       }
 
       if (!firstRows.length || totalCount === 0) {
-        alert('Tidak ada data yang cocok dengan filter untuk diunduh.');
-        return false;
+        return { ok: false, message: 'Tidak ada data yang cocok dengan filter untuk diunduh.' };
       }
 
       if (totalCount > MAX_BROWSER_XLSX_ROWS) {
-        alert(
-          `Hasil filter berjumlah ${totalCount.toLocaleString('id-ID')} baris (melebihi batas aman ${MAX_BROWSER_XLSX_ROWS.toLocaleString('id-ID')} baris untuk ekspor Excel di browser). Silakan persempit filter, atau kosongkan filter untuk mengunduh file Excel lengkap.`
-        );
-        return false;
+        return {
+          ok: false,
+          message: `Hasil filter berjumlah ${totalCount.toLocaleString('id-ID')} baris (melebihi batas aman ${MAX_BROWSER_XLSX_ROWS.toLocaleString('id-ID')} baris untuk ekspor Excel di browser). Silakan persempit filter, atau kosongkan filter untuk mengunduh file Excel lengkap.`,
+        };
       }
 
       const allRows = [...firstRows];
-      onProgress?.({ loaded: allRows.length, total: totalCount });
+      onProgress?.({
+        label: `${allRows.length.toLocaleString('id-ID')}/${totalCount.toLocaleString('id-ID')}`,
+      });
 
       const remainingOffsets = [];
       for (let off = batchSize; off < totalCount; off += batchSize) {
@@ -631,15 +669,16 @@ export const facLensService = {
             allRows.push(...rows);
           }
         });
-        onProgress?.({ loaded: Math.min(allRows.length, totalCount), total: totalCount });
+        onProgress?.({
+          label: `${Math.min(allRows.length, totalCount).toLocaleString('id-ID')}/${totalCount.toLocaleString('id-ID')}`,
+        });
       }
 
       buildAndDownloadExcel(allRows, tableId, title, cfg.label);
-      return true;
+      return { ok: true, count: allRows.length };
     } catch (err) {
       console.error('Export all to Excel failed:', err);
-      alert('Gagal mengunduh semua data Excel: ' + (err.message || 'Kesalahan jaringan'));
-      return false;
+      return { ok: false, message: 'Gagal mengunduh semua data Excel: ' + (err.message || 'Kesalahan jaringan') };
     }
   },
 
