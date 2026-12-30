@@ -11,7 +11,8 @@ export default function TopControlBar({
 }) {
   const [tables, setTables] = useState([
     { id: 'acceptance', label: 'MH - Data Akseptasi' },
-    { id: 'claim', label: 'MH - Data Klaim' }
+    { id: 'claim', label: 'MH - Data Klaim' },
+    { id: 'property', label: 'COB Property' }
   ]);
 
   useEffect(() => {

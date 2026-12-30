@@ -36,6 +36,30 @@ const parseCurrentLocation = () => {
   return { route: 'app', tab: 'dashboard' };
 };
 
+const INITIAL_FILTERS = {
+  facCode: '',
+  reffNumber: '',
+  companyName: '',
+  broker: '',
+  insuredName: '',
+  insuredLossName: '',
+  vesselName: '',
+  vesselLossName: '',
+  vesselCode: '',
+  vesselLossCode: '',
+  status: '',
+  settledOrOs: '',
+  propertyCeding: [],
+  propertyBroker: [],
+  propertyAcceptanceStatus: [],
+  extensionCoverage: '',
+  jenisAset: '',
+  insurableInterest: '',
+  lossCause: '',
+  currency: '',
+  dateOfLoss: ''
+};
+
 export default function App() {
   const initialRoute = parseCurrentLocation();
   // 'app' (default with sidebar) | 'embed-dashboard' (SAS Viya embed: full screen, no sidebar) | 'mapping'
@@ -45,12 +69,14 @@ export default function App() {
   // Tab switcher for the DWH tables:
   // 'acceptance' -> FACUL_ETL_MH_AKSEPTASI (MH - Data Akseptasi)
   // 'claim'      -> facultative_etl_settled_os (MH - Data Klaim)
+  // 'property'   -> etl_property_output (COB Property)
   const [selectedTableTab, setSelectedTableTab] = useState('acceptance');
 
   // Dynamic titles for sheet tabs (synced with table and file titles)
   const [tabTitles, setTabTitles] = useState({
     acceptance: 'MH - Data Akseptasi',
-    claim: 'MH - Data Klaim'
+    claim: 'MH - Data Klaim',
+    property: 'COB Property'
   });
 
   const [isExporting, setIsExporting] = useState(false);
@@ -68,22 +94,7 @@ export default function App() {
   });
 
   // Filters for Dashboard FAC LENS (supports all table columns dynamically)
-  const [filters, setFilters] = useState({
-    facCode: '',
-    reffNumber: '',
-    companyName: '',
-    broker: '',
-    insuredName: '',
-    insuredLossName: '',
-    vesselName: '',
-    vesselLossName: '',
-    vesselCode: '',
-    vesselLossCode: '',
-    status: '',
-    lossCause: '',
-    currency: '',
-    dateOfLoss: ''
-  });
+  const [filters, setFilters] = useState(() => ({ ...INITIAL_FILTERS }));
 
   const [tableData, setTableData] = useState([]);
   const [tableColumns, setTableColumns] = useState([]);
@@ -95,7 +106,7 @@ export default function App() {
   const [, startTransition] = useTransition();
 
   // Dashboard Dynamic Tabs State
-  const [openTabs, setOpenTabs] = useState(['acceptance', 'claim']);
+  const [openTabs, setOpenTabs] = useState(['acceptance', 'claim', 'property']);
 
   const handleAddTab = (tabId) => {
     if (!openTabs.includes(tabId)) {
@@ -326,28 +337,14 @@ export default function App() {
   };
 
   const handleClearFilters = () => {
-    setFilters({
-      facCode: '',
-      reffNumber: '',
-      companyName: '',
-      broker: '',
-      insuredName: '',
-      insuredLossName: '',
-      vesselName: '',
-      vesselLossName: '',
-      vesselCode: '',
-      vesselLossCode: '',
-      status: '',
-      lossCause: '',
-      currency: '',
-      dateOfLoss: ''
-    });
+    setFilters({ ...INITIAL_FILTERS });
     setPagination((prev) => ({ ...prev, page: 1 }));
   };
 
   const handleRemoveFilter = (key) => {
     setFilters((prev) => {
-      const updated = { ...prev, [key]: '' };
+      const emptyVal = Array.isArray(INITIAL_FILTERS[key]) ? [] : '';
+      const updated = { ...prev, [key]: emptyVal };
       if (key === 'vesselName' || key === 'vesselLossName') {
         updated.vesselName = '';
         updated.vesselLossName = '';

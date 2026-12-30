@@ -1,30 +1,197 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { SlidersHorizontal, Check, RotateCcw, X } from 'lucide-react';
+import { Check, ChevronDown, RotateCcw, X } from 'lucide-react';
+import facLensService from '../../services/facLensService';
 
 // Definitions of all available filterable columns for each table tab
-// Claim: fac code, cedant name, insured name, vessel loss name, vessel loss code
 // Acceptance: fac code, cedant name, insured name, vessel name, vessel code
+// Claim: fac code, cedant name, insured name, vessel loss name, vessel loss code, OS/SETTLED dropdown
+// Property: Fac code (text), Cedant Name (checklist), Broker Name (checklist), Acceptance status (checklist),
+//           Insured Name (text), Extension coverage (dropdown), Jenis aset (dropdown), Insurable interest (dropdown)
 export const TABLE_COLUMN_DEFINITIONS = {
   acceptance: [
-    { key: 'facCode', label: 'FAC Code', placeholder: 'Cari fac_code...' },
-    { key: 'companyName', label: 'Cedant Name', placeholder: 'Nama cedant (Direct)...' },
-    { key: 'insuredName', label: 'Insured Name', placeholder: 'Nama tertanggung...' },
-    { key: 'vesselName', label: 'Vessel Name', placeholder: 'Nama kapal...' },
-    { key: 'vesselCode', label: 'Vessel Code', placeholder: 'Kode kapal...' }
+    { key: 'facCode', label: 'FAC Code', type: 'text', placeholder: 'Cari fac_code...' },
+    { key: 'companyName', label: 'Cedant Name', type: 'text', placeholder: 'Nama cedant (Direct)...' },
+    { key: 'insuredName', label: 'Insured Name', type: 'text', placeholder: 'Nama tertanggung...' },
+    { key: 'vesselName', label: 'Vessel Name', type: 'text', placeholder: 'Nama kapal...' },
+    { key: 'vesselCode', label: 'Vessel Code', type: 'text', placeholder: 'Kode kapal...' }
   ],
   claim: [
-    { key: 'facCode', label: 'FAC Code', placeholder: 'Cari fac_code...' },
-    { key: 'companyName', label: 'Cedant Name', placeholder: 'Nama cedant (Direct)...' },
-    { key: 'insuredName', label: 'Insured Name', placeholder: 'Nama tertanggung...' },
-    { key: 'vesselLossName', label: 'Vessel Loss Name', placeholder: 'Nama kapal loss...' },
-    { key: 'vesselLossCode', label: 'Vessel Loss Code', placeholder: 'Kode kapal loss...' }
+    { key: 'facCode', label: 'FAC Code', type: 'text', placeholder: 'Cari fac_code...' },
+    { key: 'companyName', label: 'Cedant Name', type: 'text', placeholder: 'Nama cedant (Direct)...' },
+    { key: 'insuredName', label: 'Insured Name', type: 'text', placeholder: 'Nama tertanggung...' },
+    { key: 'vesselLossName', label: 'Vessel Loss Name', type: 'text', placeholder: 'Nama kapal loss...' },
+    { key: 'vesselLossCode', label: 'Vessel Loss Code', type: 'text', placeholder: 'Kode kapal loss...' },
+    {
+      key: 'settledOrOs',
+      label: 'OS / Settled',
+      type: 'select',
+      placeholder: 'Semua',
+      options: ['OS', 'SETTLED']
+    }
+  ],
+  property: [
+    { key: 'facCode', label: 'Fac Code', type: 'text', placeholder: 'Cari fac_code...' },
+    { key: 'propertyCeding', label: 'Cedant Name', type: 'checklist', placeholder: 'Pilih Cedant...', optionKey: 'ceding' },
+    { key: 'propertyBroker', label: 'Broker Name', type: 'checklist', placeholder: 'Pilih Broker...', optionKey: 'broker' },
+    { key: 'propertyAcceptanceStatus', label: 'Acceptance Status', type: 'checklist', placeholder: 'Pilih Status...', optionKey: 'acceptance_status' },
+    { key: 'insuredName', label: 'Insured Name', type: 'text', placeholder: 'Nama tertanggung...' },
+    { key: 'extensionCoverage', label: 'Extension Coverage', type: 'select', placeholder: 'Semua', optionKey: 'extension_coverage' },
+    { key: 'jenisAset', label: 'Jenis Aset', type: 'select', placeholder: 'Semua', optionKey: 'jenis_aset' },
+    { key: 'insurableInterest', label: 'Insurable Interest', type: 'select', placeholder: 'Semua', optionKey: 'insurable_interest' }
   ]
 };
 
 const DEFAULT_COLUMNS = {
   acceptance: ['facCode', 'companyName', 'insuredName', 'vesselName', 'vesselCode'],
-  claim: ['facCode', 'companyName', 'insuredName', 'vesselLossName', 'vesselLossCode']
+  claim: ['facCode', 'companyName', 'insuredName', 'vesselLossName', 'vesselLossCode', 'settledOrOs'],
+  property: [
+    'facCode',
+    'propertyCeding',
+    'propertyBroker',
+    'propertyAcceptanceStatus',
+    'insuredName',
+    'extensionCoverage',
+    'jenisAset',
+    'insurableInterest'
+  ]
 };
+
+function ChecklistFilter({ label, placeholder, options = [], selected = [], onChange }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const wrapRef = useRef(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    function handleOutside(e) {
+      if (wrapRef.current && !wrapRef.current.contains(e.target)) {
+        setIsOpen(false);
+      }
+    }
+    function handleEsc(e) {
+      if (e.key === 'Escape') setIsOpen(false);
+    }
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, [isOpen]);
+
+  const filteredOptions = searchTerm.trim()
+    ? options.filter((opt) => opt.toLowerCase().includes(searchTerm.trim().toLowerCase()))
+    : options;
+
+  const toggleValue = (val) => {
+    if (selected.includes(val)) {
+      onChange(selected.filter((item) => item !== val));
+    } else {
+      onChange([...selected, val]);
+    }
+  };
+
+  const handleSelectVisible = () => {
+    const merged = Array.from(new Set([...selected, ...filteredOptions]));
+    onChange(merged);
+  };
+
+  const displayText =
+    selected.length === 0
+      ? placeholder
+      : selected.length === 1
+      ? selected[0]
+      : `${selected.length} dipilih (${selected.slice(0, 2).join(', ')}${selected.length > 2 ? ', ...' : ''})`;
+
+  return (
+    <div ref={wrapRef} className="banner-filter-input-wrap" style={{ position: 'relative' }}>
+      <button
+        type="button"
+        className="banner-checklist-trigger"
+        onClick={() => setIsOpen((prev) => !prev)}
+        title={selected.length > 0 ? selected.join(', ') : placeholder}
+      >
+        <span className={`banner-checklist-text ${selected.length === 0 ? 'placeholder' : ''}`}>
+          {displayText}
+        </span>
+      </button>
+
+      {selected.length > 0 ? (
+        <button
+          type="button"
+          className="banner-filter-clear-btn"
+          onClick={(e) => {
+            e.stopPropagation();
+            onChange([]);
+          }}
+          title={`Hapus filter ${label}`}
+        >
+          <X size={13} />
+        </button>
+      ) : (
+        <span className="banner-select-chevron">
+          <ChevronDown size={14} />
+        </span>
+      )}
+
+      {isOpen && (
+        <div className="banner-checklist-popover">
+          {options.length > 8 && (
+            <input
+              type="text"
+              className="banner-checklist-search"
+              placeholder={`Cari ${label}...`}
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              autoFocus
+            />
+          )}
+
+          <div className="banner-checklist-list">
+            {filteredOptions.length === 0 ? (
+              <div className="banner-checklist-empty">
+                {options.length === 0 ? 'Memuat opsi...' : 'Tidak ada opsi yang cocok'}
+              </div>
+            ) : (
+              filteredOptions.map((opt) => {
+                const isChecked = selected.includes(opt);
+                return (
+                  <label key={opt} className="column-checkbox-item">
+                    <input
+                      type="checkbox"
+                      checked={isChecked}
+                      onChange={() => toggleValue(opt)}
+                    />
+                    <span className="column-checkbox-custom">
+                      {isChecked && <Check size={11} />}
+                    </span>
+                    <span className="column-checkbox-label">{opt}</span>
+                  </label>
+                );
+              })
+            )}
+          </div>
+
+          <div className="banner-checklist-footer">
+            <button type="button" className="popover-btn-link" onClick={handleSelectVisible}>
+              Pilih Semua
+            </button>
+            <button
+              type="button"
+              className="popover-btn-link"
+              onClick={() => {
+                onChange([]);
+                setSearchTerm('');
+              }}
+            >
+              Reset
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function FacLensBanner({
   filters = {},
@@ -38,6 +205,15 @@ export default function FacLensBanner({
     return DEFAULT_COLUMNS[activeTab] || availableColumns.slice(0, 5).map((c) => c.key);
   });
 
+  const [propertyOptions, setPropertyOptions] = useState({
+    ceding: [],
+    broker: [],
+    acceptance_status: [],
+    extension_coverage: [],
+    jenis_aset: [],
+    insurable_interest: []
+  });
+
   // Local state for smooth, instant typing without waiting for server response
   const [localValues, setLocalValues] = useState(filters);
   const debounceTimerRef = useRef({});
@@ -47,10 +223,25 @@ export default function FacLensBanner({
     setLocalValues(filters);
   }, [filters]);
 
-  const hasAnyFilter = Object.entries(filters).some(([k, v]) => {
-    if (k === 'selectedFile') return false;
-    return Boolean(v && typeof v === 'string' && v.trim());
-  });
+  // Sync visible columns when tab changes — load exact columns for active tab
+  useEffect(() => {
+    const cols = DEFAULT_COLUMNS[activeTab] || availableColumns.map((c) => c.key);
+    setVisibleColumns(cols);
+  }, [activeTab]);
+
+  // Load distinct filter options when Property tab is active
+  useEffect(() => {
+    if (activeTab !== 'property') return;
+    let cancelled = false;
+    facLensService.getPropertyFilterOptions().then((opts) => {
+      if (!cancelled && opts) {
+        setPropertyOptions(opts);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab]);
 
   const getDisplayValue = (colKey) => {
     if (colKey === 'vesselName' || colKey === 'vesselLossName') {
@@ -64,6 +255,21 @@ export default function FacLensBanner({
     }
     return localValues[colKey] !== undefined ? localValues[colKey] : (filters[colKey] || '');
   };
+
+  const hasAnyFilter = availableColumns.some((col) => {
+    const val = filters[col.key];
+    if (col.key === 'vesselName' || col.key === 'vesselLossName') {
+      return Boolean((filters.vesselLossName || filters.vesselName || '').trim());
+    }
+    if (col.key === 'vesselCode' || col.key === 'vesselLossCode') {
+      return Boolean((filters.vesselLossCode || filters.vesselCode || '').trim());
+    }
+    if (col.key === 'insuredName' || col.key === 'insuredLossName') {
+      return Boolean((filters.insuredLossName || filters.insuredName || '').trim());
+    }
+    if (Array.isArray(val)) return val.length > 0;
+    return Boolean(val && typeof val === 'string' && val.trim());
+  });
 
   const handleInputChange = (colKey, val) => {
     setLocalValues((prev) => {
@@ -92,12 +298,17 @@ export default function FacLensBanner({
     }, 350);
   };
 
-  const handleClearField = (colKey) => {
+  const handleImmediateChange = (colKey, val) => {
+    setLocalValues((prev) => ({ ...prev, [colKey]: val }));
+    onFilterChange(colKey, val);
+  };
+
+  const handleClearField = (colKey, emptyVal = '') => {
     if (debounceTimerRef.current[colKey]) {
       clearTimeout(debounceTimerRef.current[colKey]);
     }
     setLocalValues((prev) => {
-      const next = { ...prev, [colKey]: '' };
+      const next = { ...prev, [colKey]: emptyVal };
       if (colKey === 'vesselName' || colKey === 'vesselLossName') {
         next.vesselName = '';
         next.vesselLossName = '';
@@ -112,7 +323,7 @@ export default function FacLensBanner({
       }
       return next;
     });
-    onFilterChange(colKey, '');
+    onFilterChange(colKey, emptyVal);
   };
 
   const handleResetAll = () => {
@@ -132,50 +343,12 @@ export default function FacLensBanner({
     }
   };
 
-  const [isCustomizeOpen, setIsCustomizeOpen] = useState(false);
-  const dropdownRef = useRef(null);
-
-  // Sync visible columns when tab changes — load exact columns for active tab
-  useEffect(() => {
-    const cols = DEFAULT_COLUMNS[activeTab] || availableColumns.map((c) => c.key);
-    setVisibleColumns(cols);
-  }, [activeTab]);
-
-  // Close popup on outside click
-  useEffect(() => {
-    function handleClickOutside(e) {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
-        setIsCustomizeOpen(false);
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  const toggleColumn = (key) => {
-    setVisibleColumns((prev) => {
-      if (prev.includes(key)) {
-        onFilterChange(key, '');
-        return prev.filter((k) => k !== key);
-      } else {
-        return [...prev, key];
-      }
-    });
-  };
-
-  const handleSelectAll = () => setVisibleColumns(availableColumns.map((c) => c.key));
-
-  const handleResetDefault = () => {
-    const defaults = DEFAULT_COLUMNS[activeTab] || availableColumns.slice(0, 5).map((c) => c.key);
-    setVisibleColumns(defaults);
-  };
-
-  const activeTabLabel =
-    activeTab === 'acceptance'
-      ? 'MH - Data Akseptasi'
-      : activeTab === 'claim'
-      ? 'MH - Data Klaim'
-      : 'MH - Data Hasil Parsing';
+  const gridStyle =
+    activeTab === 'property'
+      ? { gridTemplateColumns: 'repeat(4, minmax(180px, 1fr))' }
+      : {
+          gridTemplateColumns: `repeat(${Math.min(Math.max(visibleColumns.length, 1), 6)}, minmax(150px, 1fr))`
+        };
 
   return (
     <div className="fac-lens-banner">
@@ -201,21 +374,74 @@ export default function FacLensBanner({
         )}
       </div>
 
-      {/* Filter Inputs Grid — 5 clean columns with inline clear icon */}
-      <div
-        className="banner-filters-dynamic"
-        style={{
-          gridTemplateColumns: `repeat(${Math.min(Math.max(visibleColumns.length, 1), 6)}, minmax(160px, 1fr))`
-        }}
-      >
+      {/* Filter Inputs Grid */}
+      <div className="banner-filters-dynamic" style={gridStyle}>
         {visibleColumns.map((colKey) => {
           const colDef = availableColumns.find((c) => c.key === colKey) || {
             key: colKey,
             label: colKey,
+            type: 'text',
             placeholder: `Filter ${colKey}...`
           };
           const val = getDisplayValue(colKey);
-          const hasVal = Boolean(val && String(val).trim());
+          const hasVal = Array.isArray(val)
+            ? val.length > 0
+            : Boolean(val && String(val).trim());
+
+          if (colDef.type === 'checklist') {
+            const opts = colDef.options || (colDef.optionKey ? propertyOptions[colDef.optionKey] || [] : []);
+            const selectedArr = Array.isArray(val) ? val : [];
+            return (
+              <div key={colKey} className={`banner-filter-group ${hasVal ? 'has-value' : ''}`}>
+                <span className="banner-filter-label">{colDef.label}</span>
+                <ChecklistFilter
+                  label={colDef.label}
+                  placeholder={colDef.placeholder}
+                  options={opts}
+                  selected={selectedArr}
+                  onChange={(nextArr) => handleImmediateChange(colKey, nextArr)}
+                />
+              </div>
+            );
+          }
+
+          if (colDef.type === 'select') {
+            const opts = colDef.options || (colDef.optionKey ? propertyOptions[colDef.optionKey] || [] : []);
+            const strVal = typeof val === 'string' ? val : '';
+            return (
+              <div key={colKey} className={`banner-filter-group ${hasVal ? 'has-value' : ''}`}>
+                <span className="banner-filter-label">{colDef.label}</span>
+                <div className="banner-filter-input-wrap">
+                  <select
+                    className="banner-filter-input banner-filter-select"
+                    value={strVal}
+                    onChange={(e) => handleImmediateChange(colKey, e.target.value)}
+                  >
+                    <option value="">{colDef.placeholder || 'Semua'}</option>
+                    {opts.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt}
+                      </option>
+                    ))}
+                  </select>
+                  {hasVal ? (
+                    <button
+                      type="button"
+                      className="banner-filter-clear-btn"
+                      onClick={() => handleClearField(colKey, '')}
+                      title={`Hapus filter ${colDef.label}`}
+                    >
+                      <X size={13} />
+                    </button>
+                  ) : (
+                    <span className="banner-select-chevron">
+                      <ChevronDown size={14} />
+                    </span>
+                  )}
+                </div>
+              </div>
+            );
+          }
 
           return (
             <div key={colKey} className={`banner-filter-group ${hasVal ? 'has-value' : ''}`}>
@@ -225,7 +451,7 @@ export default function FacLensBanner({
                   type="text"
                   className="banner-filter-input"
                   placeholder={colDef.placeholder}
-                  value={val}
+                  value={typeof val === 'string' ? val : ''}
                   onChange={(e) => handleInputChange(colKey, e.target.value)}
                   onKeyDown={(e) => handleKeyDown(colKey, e)}
                 />
@@ -233,7 +459,7 @@ export default function FacLensBanner({
                   <button
                     type="button"
                     className="banner-filter-clear-btn"
-                    onClick={() => handleClearField(colKey)}
+                    onClick={() => handleClearField(colKey, '')}
                     title={`Hapus filter ${colDef.label}`}
                   >
                     <X size={13} />
@@ -244,63 +470,6 @@ export default function FacLensBanner({
           );
         })}
       </div>
-
-      {/* Setting Filter section commented out per request */}
-      {/*
-      <div className="banner-footer-actions" ref={dropdownRef}>
-        <button
-          type="button"
-          className={`btn-customize-compact ${isCustomizeOpen ? 'active' : ''}`}
-          onClick={() => setIsCustomizeOpen(!isCustomizeOpen)}
-          title="Kustomisasi kolom filter yang ditampilkan"
-        >
-          <SlidersHorizontal size={14} />
-          <span className="btn-customize-compact-label">Setting Filter</span>
-          <span className="badge-count">{visibleColumns.length} kolom</span>
-        </button>
-
-        {isCustomizeOpen && (
-          <div className="customize-columns-popover popover-above">
-            <div className="popover-header">
-              <span className="popover-title">Pilih Kolom Filter</span>
-              <span className="popover-tab-badge">{activeTabLabel}</span>
-            </div>
-            <p className="popover-hint">
-              Centang kolom yang ingin ditampilkan sebagai input filter:
-            </p>
-
-            <div className="popover-column-list">
-              {availableColumns.map((col) => {
-                const isChecked = visibleColumns.includes(col.key);
-                return (
-                  <label key={col.key} className="column-checkbox-item">
-                    <input
-                      type="checkbox"
-                      checked={isChecked}
-                      onChange={() => toggleColumn(col.key)}
-                    />
-                    <span className="column-checkbox-custom">
-                      {isChecked && <Check size={11} />}
-                    </span>
-                    <span className="column-checkbox-label">{col.label}</span>
-                  </label>
-                );
-              })}
-            </div>
-
-            <div className="popover-footer">
-              <button type="button" className="popover-btn-link" onClick={handleSelectAll}>
-                Pilih Semua
-              </button>
-              <button type="button" className="popover-btn-link" onClick={handleResetDefault}>
-                <RotateCcw size={12} style={{ marginRight: 4 }} />
-                Reset Default
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-      */}
     </div>
   );
 }

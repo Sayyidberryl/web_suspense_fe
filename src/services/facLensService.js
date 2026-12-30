@@ -40,6 +40,14 @@ export const TABLE_CONFIG = [
     fullLabel: 'MH - Data Klaim',
     description: 'Tabel data klaim reasuransi fakultatif (Settled & Outstanding)',
     count: 1739,
+  },
+  {
+    id: 'property',
+    tableName: 'etl_property_output',
+    label: 'COB Property',
+    fullLabel: 'COB Property',
+    description: 'Tabel Data Warehouse akseptasi & risiko polis COB Property',
+    count: 51408,
   }
 ];
 
@@ -90,12 +98,31 @@ const COL_LABEL_MAP = {
   riu_net_premium: 'Net Premium',
   loss_detail: 'Detail Loss',
   settled_or_os: 'Settled/OS',
+  ceding: 'Cedant Name',
+  proportional_non_prop: 'Proportional / Non Prop',
+  occupancy_code: 'Occupancy Code',
+  extension_coverage: 'Extension Coverage',
+  insurable_interest: 'Insurable Interest',
+  total_sum_insured: 'Total Sum Insured',
+  location: 'Location',
+  jenis_aset: 'Jenis Aset',
+  catatan_review: 'Catatan Review',
 };
 
 /** Determine if a table ID refers to the acceptance dataset */
 function isAcceptanceTable(tableId) {
   return tableId === 'acceptance' || tableId === 'FACUL_ETL_MH_AKSEPTASI';
 }
+
+/** Determine if a table ID refers to the COB Property dataset */
+function isPropertyTable(tableId) {
+  return tableId === 'property' || tableId === 'etl_property_output';
+}
+
+const PROPERTY_OPTIONS_CACHE = {
+  data: null,
+  timestamp: 0,
+};
 
 /** Auto-generate column metadata from a sample row */
 function inferColumns(sampleRow, tableId) {
@@ -111,7 +138,7 @@ function inferColumns(sampleRow, tableId) {
     .map((k) => {
       const isAmt = /(amount|sum_insured|value|premium|insured_value|riu)/i.test(k) && !/rate/i.test(k);
       const isDate = /(date|created_at)/i.test(k);
-      const isCode = /(fac_code|reff_number|code_kapal|ric)/i.test(k);
+      const isCode = /(fac_code|reff_number|code_kapal|occupancy_code|ric)/i.test(k);
       const isVessel = /nama_kapal/i.test(k);
       return {
         key: k,
@@ -136,7 +163,44 @@ function buildFilterParams(tableId, filters = {}) {
     }
   };
 
-  // Common filters across tables
+  const addEq = (col, val) => {
+    if (val && typeof val === 'string' && val.trim() && val.trim() !== 'Semua') {
+      parts.push(`${col}=eq.${encodeURIComponent(val.trim())}`);
+    }
+  };
+
+  const addInFilter = (col, values) => {
+    if (!Array.isArray(values) || values.length === 0) return;
+    const cleaned = values.map((v) => (v == null ? '' : String(v).trim())).filter(Boolean);
+    if (cleaned.length === 0) return;
+    const encodedItems = cleaned.map((val) => {
+      const escaped = val.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+      return encodeURIComponent(`"${escaped}"`);
+    });
+    parts.push(`${col}=in.(${encodedItems.join(',')})`);
+  };
+
+  if (isPropertyTable(tableId)) {
+    addIlike('fac_code', filters.facCode);
+    addInFilter('ceding', filters.propertyCeding);
+    addInFilter('broker', filters.propertyBroker);
+    addInFilter('acceptance_status', filters.propertyAcceptanceStatus);
+    addIlike('nama_tertanggung', filters.insuredName || filters.insuredLossName);
+    addEq('extension_coverage', filters.extensionCoverage);
+    addEq('jenis_aset', filters.jenisAset);
+    addEq('insurable_interest', filters.insurableInterest);
+
+    if (filters.globalSearch && typeof filters.globalSearch === 'string' && filters.globalSearch.trim()) {
+      const gSearch = encodeURIComponent(filters.globalSearch.trim());
+      parts.push(
+        `or=(fac_code.ilike.*${gSearch}*,ceding.ilike.*${gSearch}*,broker.ilike.*${gSearch}*,nama_tertanggung.ilike.*${gSearch}*,acceptance_status.ilike.*${gSearch}*)`
+      );
+    }
+
+    return parts.join('&');
+  }
+
+  // Common filters across Marine Hull tables
   addIlike('fac_code', filters.facCode);
   addIlike('broker', filters.broker);
   addIlike('currency', filters.currency);
@@ -146,19 +210,19 @@ function buildFilterParams(tableId, filters = {}) {
     parts.push(`date_of_loss=eq.${encodeURIComponent(filters.dateOfLoss.trim())}`);
   }
 
-  // Cedant (direct) - exists as 'direct' in all 4 tables
+  // Cedant (direct)
   const cedantVal = (filters.companyName || filters.direct || '').trim();
   if (cedantVal) {
     parts.push(`direct=ilike.*${encodeURIComponent(cedantVal)}*`);
   }
 
-  // Vessel Name - exists as 'nama_kapal' in all 4 tables
+  // Vessel Name
   const vesselNameVal = (filters.vesselName || filters.vesselLossName || '').trim();
   if (vesselNameVal) {
     parts.push(`nama_kapal=ilike.*${encodeURIComponent(vesselNameVal)}*`);
   }
 
-  // Vessel Code - exists as 'code_kapal' in all 4 tables
+  // Vessel Code
   const vesselCodeVal = (filters.vesselCode || filters.vesselLossCode || '').trim();
   if (vesselCodeVal) {
     parts.push(`code_kapal=ilike.*${encodeURIComponent(vesselCodeVal)}*`);
@@ -173,19 +237,23 @@ function buildFilterParams(tableId, filters = {}) {
     if (isAcceptance) {
       parts.push(`nama_tertanggung=ilike.*${encodedVal}*`);
     } else {
-      // In Loss PLA and Loss SLA tables, nama_tertanggung has 202k non-null rows while nama_tertanggung_loss has 6k rows.
-      // Search both columns using PostgREST OR filter so no matching records are missed.
       parts.push(`or=(nama_tertanggung.ilike.*${encodedVal}*,nama_tertanggung_loss.ilike.*${encodedVal}*)`);
     }
   }
 
-  // Status Filter
+  // Claim OS / SETTLED dropdown filter
+  const settledVal = !isAcceptance ? (filters.settledOrOs || '').trim() : '';
+  if (settledVal && settledVal !== 'Semua') {
+    parts.push(`settled_or_os=eq.${encodeURIComponent(settledVal)}`);
+  }
+
+  // Legacy Status Filter
   const statusVal = (filters.status || '').trim();
   if (statusVal && statusVal !== 'Semua' && statusVal !== 'Status: Semua') {
     const encodedStatus = encodeURIComponent(statusVal);
     if (isAcceptance) {
       parts.push(`acceptance_status=ilike.*${encodedStatus}*`);
-    } else {
+    } else if (!settledVal) {
       parts.push(`settled_or_os=ilike.*${encodedStatus}*`);
     }
   }
@@ -205,6 +273,57 @@ function buildFilterParams(tableId, filters = {}) {
 
 const MAX_BROWSER_XLSX_ROWS = 25000;
 const FULL_AKSEPTASI_EXPORT_URL = `${SUPABASE_URL}/storage/v1/object/public/exports/MH_Data_Akseptasi_FULL.xlsx`;
+const FULL_PROPERTY_EXPORT_URL = `${SUPABASE_URL}/storage/v1/object/public/exports/COB_Property_FULL.xlsx`;
+
+/** Stream a pre-generated .xlsx file from Supabase Storage with progress updates */
+async function streamStorageExcelExport({ url, filename, expectedBytes = 10000000, onProgress = null }) {
+  onProgress?.({ label: '0%' });
+
+  const res = await fetch(url);
+  if (!res.ok) {
+    throw new Error(`Gagal mengunduh file Excel penuh (${res.status})`);
+  }
+
+  const totalBytes = parseInt(res.headers.get('content-length') || '0', 10) || expectedBytes;
+  let blob;
+  if (res.body && typeof res.body.getReader === 'function') {
+    const reader = res.body.getReader();
+    const chunks = [];
+    let received = 0;
+    let lastPct = -1;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value) {
+        chunks.push(value);
+        received += value.byteLength;
+        const pct = Math.min(99, Math.round((received / totalBytes) * 100));
+        if (pct !== lastPct) {
+          lastPct = pct;
+          onProgress?.({ label: `${pct}%` });
+        }
+      }
+    }
+    onProgress?.({ label: '100%' });
+    blob = new Blob(chunks, {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
+  } else {
+    blob = await res.blob();
+  }
+
+  const blobUrl = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = blobUrl;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  setTimeout(() => {
+    link.remove();
+    URL.revokeObjectURL(blobUrl);
+  }, 60000);
+  return { ok: true };
+}
 
 /** Shared helper to format rows into an .xlsx workbook and trigger browser download */
 function buildAndDownloadExcel(rowsToExport, tableId, title, fallbackLabel = 'Data') {
@@ -381,11 +500,24 @@ export const facLensService = {
           limit: String(safeLimit),
         });
         if (filters.facCode) params.append('fac_code', filters.facCode);
-        if (filters.companyName || filters.direct) params.append('company_name', filters.companyName || filters.direct);
-        if (filters.vesselName || filters.vesselLossName) params.append('vessel_name', filters.vesselName || filters.vesselLossName);
-        if (filters.vesselCode || filters.vesselLossCode) params.append('vessel_code', filters.vesselCode || filters.vesselLossCode);
-        if (filters.insuredName || filters.insuredLossName) params.append('insured_name', filters.insuredName || filters.insuredLossName);
-        if (filters.status) params.append('status', filters.status);
+        if (isPropertyTable(tab)) {
+          if (filters.insuredName || filters.insuredLossName) {
+            params.append('insured_name', filters.insuredName || filters.insuredLossName);
+          }
+          (filters.propertyCeding || []).forEach((v) => v && params.append('ceding', v));
+          (filters.propertyBroker || []).forEach((v) => v && params.append('broker', v));
+          (filters.propertyAcceptanceStatus || []).forEach((v) => v && params.append('acceptance_status', v));
+          if (filters.extensionCoverage) params.append('extension_coverage', filters.extensionCoverage);
+          if (filters.jenisAset) params.append('jenis_aset', filters.jenisAset);
+          if (filters.insurableInterest) params.append('insurable_interest', filters.insurableInterest);
+        } else {
+          if (filters.companyName || filters.direct) params.append('company_name', filters.companyName || filters.direct);
+          if (filters.vesselName || filters.vesselLossName) params.append('vessel_name', filters.vesselName || filters.vesselLossName);
+          if (filters.vesselCode || filters.vesselLossCode) params.append('vessel_code', filters.vesselCode || filters.vesselLossCode);
+          if (filters.insuredName || filters.insuredLossName) params.append('insured_name', filters.insuredName || filters.insuredLossName);
+          if (filters.settledOrOs) params.append('settled_or_os', filters.settledOrOs);
+          if (filters.status) params.append('status', filters.status);
+        }
 
         const backendController = new AbortController();
         const backendTimeout = setTimeout(() => backendController.abort(), 6000); // 6s backend timeout
@@ -537,66 +669,32 @@ export const facLensService = {
       cfg = { id: tableId, tableName: tableId, label: title };
     }
 
-    const hasActiveFilters = Object.entries(filters || {}).some(([k, v]) => {
-      if (k === 'selectedFile') return false;
-      if (k === 'status' && (v === 'Semua' || v === 'Status: Semua')) return false;
-      return Boolean(v && typeof v === 'string' && v.trim());
-    });
+    const filterQuery = buildFilterParams(tableId, filters);
+    const hasActiveFilters = Boolean(filterQuery && filterQuery.trim());
 
     try {
+      const dateStr = new Date().toISOString().slice(0, 10);
+
       // Unfiltered Acceptance (216k+ rows): stream pre-generated file from Supabase Storage into Blob
       if (!hasActiveFilters && isAcceptanceTable(tableId)) {
-        const dateStr = new Date().toISOString().slice(0, 10);
-        const filename = `MH - Data Akseptasi_${dateStr}.xlsx`;
-        onProgress?.({ label: '0%' });
-
-        const res = await fetch(FULL_AKSEPTASI_EXPORT_URL);
-        if (!res.ok) {
-          throw new Error(`Gagal mengunduh file Excel penuh (${res.status})`);
-        }
-
-        const expectedBytes = parseInt(res.headers.get('content-length') || '0', 10) || 28114134;
-        let blob;
-        if (res.body && typeof res.body.getReader === 'function') {
-          const reader = res.body.getReader();
-          const chunks = [];
-          let received = 0;
-          let lastPct = -1;
-          while (true) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            if (value) {
-              chunks.push(value);
-              received += value.byteLength;
-              const pct = Math.min(99, Math.round((received / expectedBytes) * 100));
-              if (pct !== lastPct) {
-                lastPct = pct;
-                onProgress?.({ label: `${pct}%` });
-              }
-            }
-          }
-          onProgress?.({ label: '100%' });
-          blob = new Blob(chunks, {
-            type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-          });
-        } else {
-          blob = await res.blob();
-        }
-
-        const blobUrl = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = blobUrl;
-        link.download = filename;
-        document.body.appendChild(link);
-        link.click();
-        setTimeout(() => {
-          link.remove();
-          URL.revokeObjectURL(blobUrl);
-        }, 60000);
-        return { ok: true };
+        return await streamStorageExcelExport({
+          url: FULL_AKSEPTASI_EXPORT_URL,
+          filename: `MH - Data Akseptasi_${dateStr}.xlsx`,
+          expectedBytes: 28114134,
+          onProgress,
+        });
       }
 
-      const filterQuery = buildFilterParams(tableId, filters);
+      // Unfiltered COB Property (51k+ rows): stream pre-generated file from Supabase Storage into Blob
+      if (!hasActiveFilters && isPropertyTable(tableId)) {
+        return await streamStorageExcelExport({
+          url: FULL_PROPERTY_EXPORT_URL,
+          filename: `COB Property_${dateStr}.xlsx`,
+          expectedBytes: 6229880,
+          onProgress,
+        });
+      }
+
       const batchSize = 1000;
       const exactHeaders = { ...SUPABASE_HEADERS, Prefer: 'count=exact' };
 
@@ -781,6 +879,69 @@ export const facLensService = {
       if (!res2.ok) throw new Error(`Supabase delete failed: ${await res2.text()}`);
       return { success: true };
     }
+  },
+
+  /**
+   * Fetch distinct sorted filter dropdown/checklist options for COB Property.
+   * Uses fast Supabase RPC with in-memory caching and FastAPI backend fallback.
+   */
+  async getPropertyFilterOptions() {
+    if (
+      PROPERTY_OPTIONS_CACHE.data &&
+      Date.now() - PROPERTY_OPTIONS_CACHE.timestamp < 5 * 60 * 1000
+    ) {
+      return PROPERTY_OPTIONS_CACHE.data;
+    }
+
+    const empty = {
+      ceding: [],
+      broker: [],
+      acceptance_status: [],
+      extension_coverage: [],
+      jenis_aset: [],
+      insurable_interest: [],
+    };
+
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_property_filter_options`, {
+        method: 'POST',
+        headers: SUPABASE_HEADERS,
+        body: '{}',
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const normalized = {
+          ceding: Array.isArray(data?.ceding) ? data.ceding : [],
+          broker: Array.isArray(data?.broker) ? data.broker : [],
+          acceptance_status: Array.isArray(data?.acceptance_status) ? data.acceptance_status : [],
+          extension_coverage: Array.isArray(data?.extension_coverage) ? data.extension_coverage : [],
+          jenis_aset: Array.isArray(data?.jenis_aset) ? data.jenis_aset : [],
+          insurable_interest: Array.isArray(data?.insurable_interest) ? data.insurable_interest : [],
+        };
+        PROPERTY_OPTIONS_CACHE.data = normalized;
+        PROPERTY_OPTIONS_CACHE.timestamp = Date.now();
+        return normalized;
+      }
+    } catch (err) {
+      console.warn('Supabase RPC property filter options failed, trying backend:', err.message);
+    }
+
+    try {
+      const envUrl = import.meta.env.VITE_API_BASE_URL || 'https://superetlapi.vercel.app';
+      let base = envUrl.replace(/\/+$/, '');
+      if (base.endsWith('/api')) base = base.slice(0, -4);
+      const res = await fetch(`${base}/api/property-filter-options`);
+      if (res.ok) {
+        const data = await res.json();
+        PROPERTY_OPTIONS_CACHE.data = { ...empty, ...data };
+        PROPERTY_OPTIONS_CACHE.timestamp = Date.now();
+        return PROPERTY_OPTIONS_CACHE.data;
+      }
+    } catch (backendErr) {
+      console.error('Backend property filter options failed:', backendErr);
+    }
+
+    return empty;
   },
 
   /**
