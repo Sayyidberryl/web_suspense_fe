@@ -69,14 +69,14 @@ export default function App() {
   // Tab switcher for the DWH tables:
   // 'acceptance' -> FACUL_ETL_MH_AKSEPTASI (MH - Data Akseptasi)
   // 'claim'      -> facultative_etl_settled_os (MH - Data Klaim)
-  // 'property'   -> etl_property_output (COB Property)
+  // 'property'   -> etl_property_output (Property - Data Akseptasi)
   const [selectedTableTab, setSelectedTableTab] = useState('acceptance');
 
   // Dynamic titles for sheet tabs (synced with table and file titles)
   const [tabTitles, setTabTitles] = useState({
     acceptance: 'MH - Data Akseptasi',
     claim: 'MH - Data Klaim',
-    property: 'COB Property'
+    property: 'Property - Data Akseptasi'
   });
 
   const [isExporting, setIsExporting] = useState(false);

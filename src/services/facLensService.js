@@ -44,9 +44,9 @@ export const TABLE_CONFIG = [
   {
     id: 'property',
     tableName: 'etl_property_output',
-    label: 'COB Property',
-    fullLabel: 'COB Property',
-    description: 'Tabel Data Warehouse akseptasi & risiko polis COB Property',
+    label: 'Property - Data Akseptasi',
+    fullLabel: 'Property - Data Akseptasi',
+    description: 'Tabel Data Warehouse akseptasi & risiko polis Property',
     count: 51408,
   }
 ];
@@ -124,17 +124,24 @@ const PROPERTY_OPTIONS_CACHE = {
   timestamp: 0,
 };
 
-/** Auto-generate column metadata from a sample row */
-function inferColumns(sampleRow, tableId) {
+/** Return visible dashboard column keys for a dataset (hides internal/legacy columns) */
+function getDisplayColumnKeys(sampleRow, tableId) {
   if (!sampleRow) return [];
   const isAcceptance = isAcceptanceTable(tableId);
-  return Object.keys(sampleRow)
-    .filter((k) => {
-      if (k === 'id') return false;
-      // Remove legacy `status` for acceptance (use acceptance_status instead)
-      if (isAcceptance && k === 'status') return false;
-      return true;
-    })
+  const isProperty = isPropertyTable(tableId);
+  return Object.keys(sampleRow).filter((k) => {
+    if (k === 'id') return false;
+    // Remove legacy `status` for acceptance (use acceptance_status instead)
+    if (isAcceptance && k === 'status') return false;
+    // Keep `catatan_review` in DB, hide it from dashboard & dashboard exports
+    if (isProperty && k === 'catatan_review') return false;
+    return true;
+  });
+}
+
+/** Auto-generate column metadata from a sample row */
+function inferColumns(sampleRow, tableId) {
+  return getDisplayColumnKeys(sampleRow, tableId)
     .map((k) => {
       const isAmt = /(amount|sum_insured|value|premium|insured_value|riu)/i.test(k) && !/rate/i.test(k);
       const isDate = /(date|created_at)/i.test(k);
@@ -273,7 +280,7 @@ function buildFilterParams(tableId, filters = {}) {
 
 const MAX_BROWSER_XLSX_ROWS = 25000;
 const FULL_AKSEPTASI_EXPORT_URL = `${SUPABASE_URL}/storage/v1/object/public/exports/MH_Data_Akseptasi_FULL.xlsx`;
-const FULL_PROPERTY_EXPORT_URL = `${SUPABASE_URL}/storage/v1/object/public/exports/COB_Property_FULL.xlsx`;
+const FULL_PROPERTY_EXPORT_URL = `${SUPABASE_URL}/storage/v1/object/public/exports/Property_Data_Akseptasi_FULL.xlsx`;
 
 /** Stream a pre-generated .xlsx file from Supabase Storage with progress updates */
 async function streamStorageExcelExport({ url, filename, expectedBytes = 10000000, onProgress = null }) {
@@ -327,10 +334,7 @@ async function streamStorageExcelExport({ url, filename, expectedBytes = 1000000
 
 /** Shared helper to format rows into an .xlsx workbook and trigger browser download */
 function buildAndDownloadExcel(rowsToExport, tableId, title, fallbackLabel = 'Data') {
-  const isAcceptance = isAcceptanceTable(tableId);
-  const keys = Object.keys(rowsToExport[0]).filter(
-    (k) => k !== 'id' && !(isAcceptance && k === 'status')
-  );
+  const keys = getDisplayColumnKeys(rowsToExport[0], tableId);
 
   const formattedData = rowsToExport.map((row) => {
     const rowObj = {};
@@ -580,10 +584,7 @@ export const facLensService = {
 
       if (!data || !data.length) return;
 
-      const isAcceptance = isAcceptanceTable(tableId);
-      const keys = Object.keys(data[0]).filter(
-        (k) => k !== 'id' && !(isAcceptance && k === 'status')
-      );
+      const keys = getDisplayColumnKeys(data[0], tableId);
       const headerLabels = keys.map(
         (k) => COL_LABEL_MAP[k] || k.replace(/_/g, ' ').toUpperCase()
       );
@@ -685,12 +686,12 @@ export const facLensService = {
         });
       }
 
-      // Unfiltered COB Property (51k+ rows): stream pre-generated file from Supabase Storage into Blob
+      // Unfiltered Property - Data Akseptasi (51k+ rows): stream pre-generated file from Supabase Storage into Blob
       if (!hasActiveFilters && isPropertyTable(tableId)) {
         return await streamStorageExcelExport({
           url: FULL_PROPERTY_EXPORT_URL,
-          filename: `COB Property_${dateStr}.xlsx`,
-          expectedBytes: 6229880,
+          filename: `Property - Data Akseptasi_${dateStr}.xlsx`,
+          expectedBytes: 6024782,
           onProgress,
         });
       }
